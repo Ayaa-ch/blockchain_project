@@ -4,7 +4,7 @@
  * pour afficher un message français clair.
  */
 
-/** @typedef {'WALLET_NOT_INSTALLED'|'WALLET_NOT_CONNECTED'|'USER_REJECTED'|'WRONG_NETWORK'|'INSUFFICIENT_FUNDS'|'TOKENS_UNAVAILABLE'|'INVALID_INPUT'|'UNAUTHORIZED'|'NOTHING_TO_CLAIM'|'TX_REVERTED'|'RPC_ERROR'|'CONTRACT_UNAVAILABLE'|'UNKNOWN'} ErrorCode */
+/** @typedef {'WALLET_NOT_INSTALLED'|'WALLET_NOT_CONNECTED'|'USER_REJECTED'|'WRONG_NETWORK'|'INSUFFICIENT_FUNDS'|'TOKENS_UNAVAILABLE'|'INVALID_INPUT'|'UNAUTHORIZED'|'NOTHING_TO_CLAIM'|'TX_REVERTED'|'RPC_ERROR'|'CONTRACT_UNAVAILABLE'|'INCORRECT_PAYMENT'|'LISTING_INACTIVE'|'SELLER_BALANCE_TOO_LOW'|'CONTRACT_PAUSED'|'ALREADY_CLAIMED'|'UNKNOWN'} ErrorCode */
 
 /** @type {Readonly<Record<string, ErrorCode>>} */
 export const ERROR_CODES = Object.freeze({
@@ -20,6 +20,11 @@ export const ERROR_CODES = Object.freeze({
   TX_REVERTED: 'TX_REVERTED',
   RPC_ERROR: 'RPC_ERROR',
   CONTRACT_UNAVAILABLE: 'CONTRACT_UNAVAILABLE',
+  INCORRECT_PAYMENT: 'INCORRECT_PAYMENT',
+  LISTING_INACTIVE: 'LISTING_INACTIVE',
+  SELLER_BALANCE_TOO_LOW: 'SELLER_BALANCE_TOO_LOW',
+  CONTRACT_PAUSED: 'CONTRACT_PAUSED',
+  ALREADY_CLAIMED: 'ALREADY_CLAIMED',
   UNKNOWN: 'UNKNOWN',
 });
 
@@ -41,6 +46,13 @@ export const ERROR_MESSAGES = Object.freeze({
     "La transaction a échoué sur la blockchain. Aucun montant n'a été débité de votre wallet.",
   RPC_ERROR: 'Impossible de communiquer avec le réseau. Vérifiez votre connexion et réessayez.',
   CONTRACT_UNAVAILABLE: 'Le service est momentanément indisponible. Réessayez dans quelques instants.',
+  INCORRECT_PAYMENT:
+    "Le montant envoyé ne correspond pas exactement au prix des parts. Aucun montant n'a été débité.",
+  LISTING_INACTIVE: "Cette annonce n'est plus active. Choisissez une autre annonce.",
+  SELLER_BALANCE_TOO_LOW: 'Vous ne détenez pas assez de parts pour réaliser cette opération.',
+  CONTRACT_PAUSED:
+    "Les opérations sont temporairement suspendues par l'administrateur du contrat. Réessayez plus tard.",
+  ALREADY_CLAIMED: 'Ces revenus ont déjà été réclamés.',
   UNKNOWN: 'Une erreur inattendue est survenue. Réessayez dans quelques instants.',
 });
 

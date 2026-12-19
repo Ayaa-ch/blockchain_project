@@ -10,7 +10,7 @@ export function Accordion({ items, defaultOpenId = null, idPrefix = 'faq', class
   const [openId, setOpenId] = useState(defaultOpenId);
 
   return (
-    <div className={cn('divide-y divide-line overflow-hidden rounded-2xl border border-line bg-raised shadow-soft', className)}>
+    <div className={cn('divide-y divide-line/70 overflow-hidden rounded-3xl border border-line/60 bg-raised shadow-soft', className)}>
       {items.map((item) => {
         const isOpen = openId === item.id;
         return (

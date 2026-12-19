@@ -52,7 +52,7 @@ export function Reveal({
       ref={ref}
       style={{ transitionDelay: `${delay}ms` }}
       className={cn(
-        'transition-all duration-500 ease-smooth motion-reduce:transition-none',
+        'transition-all duration-300 ease-smooth motion-reduce:transition-none',
         visible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0',
         className,
       )}

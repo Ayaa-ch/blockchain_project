@@ -8,18 +8,25 @@
  * Si un nom de contrat évolue côté Solidity, il suffit de le modifier ici (puis dans le service réel).
  */
 export const CONTRACT_NAMES = Object.freeze({
-  /** Contrat de biens (tokenisation immobilière) */
+  /** Contrat de biens tokenisés (RealEstateToken) */
   property: Object.freeze({
-    getListedProperties: 'getListedProperties',
     getProperty: 'getProperty',
-    getAvailableTokens: 'getAvailableTokens',
-    buyTokens: 'buyTokens',
+    createProperty: 'createProperty',
     getTokenBalance: 'getTokenBalance',
     getPortfolio: 'getPortfolio',
-    createProperty: 'createProperty',
-    publishProperty: 'publishProperty',
     /** Extension admin : liste complète des biens (brouillons inclus) */
     getAllProperties: 'getAllProperties',
+    owner: 'owner',
+    paused: 'paused',
+  }),
+
+  /** Contrat de marché secondaire (Marketplace) */
+  marketplace: Object.freeze({
+    getListings: 'getListings',
+    buyShares: 'buyShares',
+    createListing: 'createListing',
+    cancelListing: 'cancelListing',
+    setApprovalForAll: 'setApprovalForAll',
   }),
 
   /** Contrat RentalIncomeDistributor (noms définis par le membre 2) */
@@ -34,17 +41,19 @@ export const CONTRACT_NAMES = Object.freeze({
     depositRentalIncome: 'depositRentalIncome',
   }),
 
-  /** Token de paiement ERC-20 (rUSD) */
+  /** Token de paiement / revenus ERC-20 (MRI) */
   token: Object.freeze({
     balanceOf: 'balanceOf',
     allowance: 'allowance',
     approve: 'approve',
+    mint: 'mint',
   }),
 
   /** Contrôle d'accès (rôles) */
   access: Object.freeze({
     isAdmin: 'isAdmin',
     depositorRole: 'DEPOSITOR_ROLE',
+    hasRole: 'hasRole',
   }),
 
   /** Événements émis par RentalIncomeDistributor (référence pour l'indexation / l'historique) */

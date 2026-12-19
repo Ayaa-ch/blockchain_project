@@ -25,7 +25,7 @@ export function Tabs({ tabs, value, onChange, ariaLabel = 'Onglets', className, 
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-line bg-subtle p-1',
+        'inline-flex max-w-full flex-wrap gap-1 rounded-full border border-line/70 bg-subtle/80 p-1',
         className,
       )}
     >
@@ -47,7 +47,7 @@ export function Tabs({ tabs, value, onChange, ariaLabel = 'Onglets', className, 
             onClick={() => onChange(tab.id)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              'inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all duration-200 ease-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald',
+              'inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold transition-all duration-200 ease-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald',
               active
                 ? 'bg-raised text-ink shadow-soft'
                 : 'text-ink-muted hover:text-ink',
@@ -58,7 +58,7 @@ export function Tabs({ tabs, value, onChange, ariaLabel = 'Onglets', className, 
             {tab.count !== undefined ? (
               <span
                 className={cn(
-                  'rounded-full px-1.5 py-0.5 text-2xs font-bold leading-none',
+                  'amount rounded-full px-1.5 py-0.5 text-2xs font-bold leading-none',
                   active
                     ? 'bg-brand-emerald-50 text-brand-emerald-800 dark:bg-brand-emerald-500/15 dark:text-brand-emerald-300'
                     : 'bg-line text-ink-muted',

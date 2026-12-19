@@ -20,16 +20,16 @@ const desktopLinkClass = ({ isActive }) =>
   cn(
     'inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald',
     isActive
-      ? 'bg-navy-50 text-navy-900 dark:bg-navy-400/10 dark:text-white'
-      : 'text-ink-muted hover:bg-subtle hover:text-ink',
+      ? 'bg-brand-emerald-50 text-brand-emerald-800 shadow-xs ring-1 ring-inset ring-brand-emerald-200/80 dark:bg-brand-emerald-500/15 dark:text-brand-emerald-300 dark:ring-brand-emerald-500/25'
+      : 'text-ink-muted hover:bg-subtle/70 hover:text-ink',
   );
 
 const mobileLinkClass = ({ isActive }) =>
   cn(
     'flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald',
     isActive
-      ? 'bg-navy-50 text-navy-900 dark:bg-navy-400/10 dark:text-white'
-      : 'text-ink-muted hover:bg-subtle hover:text-ink',
+      ? 'bg-brand-emerald-50 text-brand-emerald-800 shadow-xs ring-1 ring-inset ring-brand-emerald-200/80 dark:bg-brand-emerald-500/15 dark:text-brand-emerald-300 dark:ring-brand-emerald-500/25'
+      : 'text-ink-muted hover:bg-subtle/70 hover:text-ink',
   );
 
 /** Barre de navigation principale (desktop + panneau mobile repliable). */
@@ -71,7 +71,7 @@ export function Navbar({ className }) {
   }, [mobileOpen]);
 
   return (
-    <div className={cn('border-b border-line bg-surface/90 backdrop-blur-md', className)}>
+    <div className={cn('glass border-b border-line/60', className)}>
       <div className="container-page flex h-16 items-center justify-between gap-3 lg:h-[72px]">
         <Link
           to="/"
@@ -138,7 +138,7 @@ export function Navbar({ className }) {
       {mobileOpen ? (
         <div
           id="mobile-menu"
-          className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-raised shadow-card lg:hidden"
+          className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line/60 bg-raised/95 shadow-card backdrop-blur-md lg:hidden"
         >
           <div className="container-page space-y-4 py-4">
             <div>

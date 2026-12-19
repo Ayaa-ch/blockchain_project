@@ -23,14 +23,15 @@ import {
 import { useProperty } from '@/hooks/useProperty.js';
 import { useIncome } from '@/hooks/useIncome.js';
 import { useWallet } from '@/hooks/useWallet.js';
+import { useAsync } from '@/hooks/useAsync.js';
 import {
   ERROR_CODES,
-  formatCurrency,
+  formatEthAmount,
   formatNumber,
   formatPercent,
   getErrorMessage,
+  propertyService,
 } from '@/services';
-import { cn } from '@/lib/cn.js';
 import { Card } from '@/components/ui/Card.jsx';
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
@@ -44,87 +45,54 @@ import { BuyPanel } from '@/components/business/BuyPanel.jsx';
 import { IncomeSummary } from '@/components/business/IncomeSummary.jsx';
 import { DistributionTable } from '@/components/business/DistributionTable.jsx';
 import { ClaimIncomeButton } from '@/components/business/ClaimIncomeButton.jsx';
+import { PropertyIncomeChart } from '@/components/business/PropertyIncomeChart.jsx';
+import { SharesAndYieldCard } from '@/components/business/SharesAndYieldCard.jsx';
 import {
   LocationMapIllustration,
   NotFoundIllustration,
 } from '@/components/illustrations/Illustrations.jsx';
 
-/** Documents juridiques et financiers (aperçus non téléchargeables pour le moment). */
 const DOCUMENTS = [
-  {
-    id: 'title',
-    title: 'Titre de propriété',
-    description: 'Acte authentique et certificat de propriété du bien.',
-    icon: FileCheck2,
-  },
-  {
-    id: 'dpe',
-    title: 'Diagnostic de performance énergétique',
-    description: 'Consommation énergétique et émissions de gaz à effet de serre.',
-    icon: Leaf,
-  },
-  {
-    id: 'expertise',
-    title: "Rapport d'expertise immobilière",
-    description: 'Évaluation indépendante de la valeur vénale du bien.',
-    icon: ClipboardCheck,
-  },
-  {
-    id: 'lease',
-    title: 'Contrat de bail',
-    description: 'Bail en cours, locataire et conditions de location.',
-    icon: ScrollText,
-  },
-  {
-    id: 'financials',
-    title: 'États financiers du bien',
-    description: 'Charges, travaux et revenus locatifs des derniers exercices.',
-    icon: FileText,
-  },
+  { id: 'title', title: 'Titre de propriété', description: 'Acte authentique et certificat de propriété du bien.', icon: FileCheck2 },
+  { id: 'dpe', title: 'Diagnostic de performance énergétique', description: 'Consommation énergétique et émissions de gaz à effet de serre.', icon: Leaf },
+  { id: 'expertise', title: "Rapport d'expertise immobilière", description: 'Évaluation indépendante de la valeur vénale du bien.', icon: ClipboardCheck },
+  { id: 'lease', title: 'Contrat de bail', description: 'Bail en cours, locataire et conditions de location.', icon: ScrollText },
+  { id: 'financials', title: 'États financiers du bien', description: 'Charges, travaux et revenus locatifs des derniers exercices.', icon: FileText },
 ];
 
-function toBigIntSafe(value) {
+const toBigIntSafe = (value) => {
   try {
     return BigInt(value ?? '0');
   } catch {
     return 0n;
   }
-}
+};
 
 /** Tuile d'indicateur clé (prix, parts, rendement, type). */
 function KeyIndicator({ icon: Icon, label, value, accent = false, small = false }) {
   return (
     <div className="rounded-2xl border border-line bg-raised p-4 shadow-soft">
       <span
-        className={cn(
-          'flex h-9 w-9 items-center justify-center rounded-xl',
+        className={
           accent
-            ? 'bg-brand-emerald-50 text-brand-emerald-700 dark:bg-brand-emerald-500/10 dark:text-brand-emerald-300'
-            : 'bg-navy-50 text-navy-700 dark:bg-navy-400/10 dark:text-navy-200',
-        )}
+            ? 'flex h-9 w-9 items-center justify-center rounded-xl bg-brand-emerald-50 text-brand-emerald-700 dark:bg-brand-emerald-500/10 dark:text-brand-emerald-300'
+            : 'flex h-9 w-9 items-center justify-center rounded-xl bg-navy-50 text-navy-700 dark:bg-navy-400/10 dark:text-navy-200'
+        }
         aria-hidden="true"
       >
         <Icon className="h-4 w-4" />
       </span>
-      <p className="mt-3 text-2xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-        {label}
-      </p>
-      <p
-        className={cn(
-          'mt-1 text-ink',
-          small ? 'text-base font-semibold' : 'font-display text-xl font-semibold',
-        )}
-      >
+      <p className="mt-3 text-2xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">{label}</p>
+      <p className={small ? 'mt-1 text-base font-semibold text-ink' : 'mt-1 font-display text-xl font-semibold text-ink'}>
         {value}
       </p>
     </div>
   );
 }
 
-/** Squelette de chargement de la page détail. */
 function DetailSkeleton() {
   return (
-    <div aria-hidden="true">
+    <div aria-hidden="true" className="container-page py-8 sm:py-10">
       <Skeleton className="h-4 w-56" />
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_390px]">
         <div className="space-y-6">
@@ -166,15 +134,17 @@ export function PropertyDetail() {
     error: incomeError,
     refetch: refetchIncome,
   } = useIncome(propertyId, wallet.address);
+  const tokenBalance = useAsync(
+    async () => (wallet.address ? propertyService.getTokenBalance(propertyId, wallet.address) : '0'),
+    [propertyId, wallet.address],
+    { enabled: Boolean(propertyId), initialData: '0' },
+  );
   const [activeTab, setActiveTab] = useState('income');
 
   const history = useMemo(() => income?.history || [], [income]);
   const claimableRaw = income?.claimable?.claimableRaw || '0';
   const claimedRaw = useMemo(
-    () =>
-      history
-        .reduce((total, item) => total + toBigIntSafe(item.myClaimed || '0'), 0n)
-        .toString(),
+    () => history.reduce((total, item) => total + toBigIntSafe(item.myClaimed || '0'), 0n).toString(),
     [history],
   );
   const pendingCount = useMemo(
@@ -184,19 +154,14 @@ export function PropertyDetail() {
 
   const handlePurchased = () => {
     refetch();
+    tokenBalance.refetch();
   };
 
   const handleClaimed = async () => {
     await Promise.all([refetchIncome(), refreshBalance()]);
   };
 
-  if (isLoading) {
-    return (
-      <div className="container-page py-8 sm:py-10">
-        <DetailSkeleton />
-      </div>
-    );
-  }
+  if (isLoading) return <DetailSkeleton />;
 
   if (error || !property) {
     const notFound = Boolean(
@@ -211,9 +176,7 @@ export function PropertyDetail() {
               illustration={<NotFoundIllustration />}
               title="Ce bien est introuvable"
               description={
-                error
-                  ? getErrorMessage(error)
-                  : "Le bien demandé n'existe pas ou n'est plus disponible."
+                error ? getErrorMessage(error) : "Le bien demandé n'existe pas ou n'est plus disponible."
               }
               action={
                 <Button to="/marketplace" variant="primary" leftIcon={ArrowLeft}>
@@ -253,17 +216,11 @@ export function PropertyDetail() {
   return (
     <div className="container-page py-8 sm:py-10">
       <nav aria-label="Fil d'Ariane" className="mb-5 flex items-center gap-1.5 text-sm text-ink-muted">
-        <Link to="/" className="rounded transition-colors hover:text-ink">
-          Accueil
-        </Link>
+        <Link to="/" className="rounded transition-colors hover:text-ink">Accueil</Link>
         <ChevronRight className="h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
-        <Link to="/marketplace" className="rounded transition-colors hover:text-ink">
-          Marketplace
-        </Link>
+        <Link to="/marketplace" className="rounded transition-colors hover:text-ink">Marketplace</Link>
         <ChevronRight className="h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
-        <span className="truncate font-medium text-ink" aria-current="page">
-          {property.title}
-        </span>
+        <span className="truncate font-medium text-ink" aria-current="page">{property.title}</span>
       </nav>
 
       {!property.isPublished ? (
@@ -294,13 +251,9 @@ export function PropertyDetail() {
                 {property.propertyType || 'Bien immobilier'}
               </Badge>
               {property.isPublished ? (
-                <Badge variant="emerald" icon={BadgeCheck}>
-                  Publié
-                </Badge>
+                <Badge variant="emerald" icon={BadgeCheck}>Publié</Badge>
               ) : (
-                <Badge variant="warning" icon={Clock}>
-                  Brouillon
-                </Badge>
+                <Badge variant="warning" icon={Clock}>Brouillon</Badge>
               )}
               {yieldPercent !== null && yieldPercent !== undefined ? (
                 <Badge variant="gold" icon={TrendingUp}>
@@ -318,32 +271,15 @@ export function PropertyDetail() {
           </header>
 
           <section aria-label="Indicateurs clés" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <KeyIndicator
-              icon={Coins}
-              label="Prix par part"
-              value={formatCurrency(property.pricePerToken)}
-            />
-            <KeyIndicator
-              icon={Tag}
-              label="Parts totales"
-              value={formatNumber(Number(property.totalTokens))}
-            />
+            <KeyIndicator icon={Coins} label="Prix par part" value={formatEthAmount(property.pricePerToken)} />
+            <KeyIndicator icon={Tag} label="Parts totales" value={formatNumber(Number(property.totalTokens))} />
             <KeyIndicator
               icon={Percent}
               label="Rendement indicatif"
-              value={
-                yieldPercent !== null && yieldPercent !== undefined
-                  ? formatPercent(yieldPercent)
-                  : '—'
-              }
+              value={yieldPercent !== null && yieldPercent !== undefined ? formatPercent(yieldPercent) : '—'}
               accent
             />
-            <KeyIndicator
-              icon={Building2}
-              label="Type de bien"
-              value={property.propertyType || 'Autre'}
-              small
-            />
+            <KeyIndicator icon={Building2} label="Type de bien" value={property.propertyType || 'Autre'} small />
           </section>
 
           <section aria-labelledby="about-title">
@@ -351,10 +287,15 @@ export function PropertyDetail() {
               À propos de ce bien
             </h2>
             <p className="mt-3 whitespace-pre-line text-[0.95rem] leading-relaxed text-ink-muted">
-              {property.description ||
-                "Aucune description n'a été renseignée pour ce bien."}
+              {property.description || "Aucune description n'a été renseignée pour ce bien."}
             </p>
           </section>
+
+          <SharesAndYieldCard
+            property={property}
+            myBalance={tokenBalance.data || '0'}
+            isConnected={Boolean(wallet.address)}
+          />
 
           <section aria-labelledby="location-title">
             <h2 id="location-title" className="font-display text-2xl font-semibold text-ink">
@@ -369,9 +310,7 @@ export function PropertyDetail() {
                 </span>
               </div>
             </div>
-            <p className="mt-2 text-xs text-ink-subtle">
-              Illustration de quartier à titre indicatif.
-            </p>
+            <p className="mt-2 text-xs text-ink-subtle">Illustration de quartier à titre indicatif.</p>
           </section>
 
           <section aria-labelledby="income-title">
@@ -391,12 +330,7 @@ export function PropertyDetail() {
                 onChange={setActiveTab}
                 tabs={[
                   { id: 'income', label: 'Historique des revenus', icon: History },
-                  {
-                    id: 'documents',
-                    label: 'Documents',
-                    icon: FileText,
-                    count: DOCUMENTS.length,
-                  },
+                  { id: 'documents', label: 'Documents', icon: FileText, count: DOCUMENTS.length },
                 ]}
               />
             </div>
@@ -433,6 +367,7 @@ export function PropertyDetail() {
                       ) : null
                     }
                   />
+                  <PropertyIncomeChart history={history} isLoading={incomeLoading} />
                   <DistributionTable
                     distributions={history}
                     isLoading={incomeLoading}
@@ -488,4 +423,6 @@ export function PropertyDetail() {
 }
 
 export default PropertyDetail;
+
+
 

@@ -1,8 +1,7 @@
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { Skeleton } from '@/components/ui/Skeleton.jsx';
 import { cn } from '@/lib/cn.js';
-import { env } from '@/config/env.js';
-import { formatCurrency, formatNumber, formatPercent } from '@/services/index.js';
+import { formatEthAmount, formatNumber, formatPercent } from '@/services/index.js';
 
 const PALETTE = [
   '#10B981',
@@ -43,8 +42,8 @@ export function AllocationDonut({ data = [], totalRaw = '0', isLoading = false, 
   const sum = safeData.reduce((total, item) => total + item.value, 0);
   const hasRawTotal = /^\d+$/.test(String(totalRaw ?? '')) && BigInt(String(totalRaw)) > 0n;
   const totalLabel = hasRawTotal
-    ? formatCurrency(totalRaw)
-    : `${formatNumber(sum, { maximumFractionDigits: 2 })}\u202F${env.paymentTokenSymbol}`;
+    ? formatEthAmount(totalRaw)
+    : `${formatNumber(sum, { maximumFractionDigits: 4 })}\u202FETH`;
 
   if (isLoading) {
     return (

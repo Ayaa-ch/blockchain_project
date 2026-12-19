@@ -15,17 +15,14 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-raised/60 px-6 text-center',
+        'flex flex-col items-center justify-center rounded-3xl border border-line/60 bg-raised/70 px-6 text-center shadow-soft',
         compact ? 'py-8' : 'py-12 sm:py-16',
         className,
       )}
     >
       {illustration ? (
         <div
-          className={cn(
-            'mb-5 w-full select-none',
-            compact ? 'max-w-[180px]' : 'max-w-[280px]',
-          )}
+          className={cn('mb-5 w-full select-none', compact ? 'max-w-[170px]' : 'max-w-[260px]')}
           aria-hidden="true"
         >
           {illustration}
@@ -33,7 +30,7 @@ export function EmptyState({
       ) : null}
       <h3
         className={cn(
-          'font-display font-semibold text-ink',
+          'font-display font-bold text-ink',
           compact ? 'text-lg' : 'text-xl sm:text-2xl',
         )}
       >

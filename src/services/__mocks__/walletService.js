@@ -21,6 +21,8 @@ import {
   simulateDelay,
   requireAddress,
   forceExpectedNetwork,
+  randomTxHash,
+  waitForMining,
 } from './mockRuntime.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -119,7 +121,8 @@ export const walletService = {
   },
 
   /**
-   * Vérifie si l'adresse possède le rôle administrateur.
+   * Vérifie si l'adresse est administrateur : propriétaire du contrat des biens
+   * OU détenteur du rôle de déposant.
    * @param {string} address
    * @returns {Promise<boolean>}
    */
@@ -127,7 +130,8 @@ export const walletService = {
     const key = requireAddress(address, 'adresse');
     await wait(180);
     const db = getMockDb();
-    return db.admins.includes(key);
+    const isOwner = key === String(db.propertyOwner || '').toLowerCase();
+    return isOwner || db.admins.includes(key);
   },
 
   /**
@@ -141,6 +145,56 @@ export const walletService = {
     await simulateDelay('wallet');
     const db = getMockDb();
     return db.tokenBalances[key] ?? '0';
+  },
+
+  /**
+   * Solde natif ETH du compte (nécessaire à l'achat de parts, payable en ETH).
+   * @param {string} account
+   * @returns {Promise<string>} montant brut en wei
+   */
+  async getNativeBalance(account) {
+    const key = requireAddress(account, 'adresse');
+    await simulateDelay('wallet');
+    return getMockDb().ethBalances[key] ?? '0';
+  },
+
+  /**
+   * État des contrats (pause éventuelle décidée par l'administrateur).
+   * @returns {Promise<{paused: boolean}>}
+   */
+  async getContractStatus() {
+    return { paused: Boolean(getMockDb().paused) };
+  },
+
+  /**
+   * Token de test (démo) : crédite le wallet connecté en MRI.
+   * @param {string|number|bigint} amount montant brut (unité minimale)
+   * @param {{onSubmitted?: (txHash: string) => void}} [options]
+   * @returns {Promise<{txHash: string, amount: string}>}
+   */
+  async mintTestTokens(amount, options = {}) {
+    const { onSubmitted } = options;
+    let raw;
+    try {
+      raw = BigInt(String(amount ?? '').trim());
+    } catch {
+      raw = 0n;
+    }
+    if (raw <= 0n) {
+      throw new Web3Error(ERROR_CODES.INVALID_INPUT, 'Le montant à créer doit être supérieur à zéro.');
+    }
+    const db = getMockDb();
+    if (!db.wallet.connected) throw new Web3Error(ERROR_CODES.WALLET_NOT_CONNECTED);
+    await simulateDelay('wallet');
+    if (getMockScenario() === 'userRejects') {
+      throw new Web3Error(ERROR_CODES.USER_REJECTED);
+    }
+    const txHash = randomTxHash();
+    onSubmitted?.(txHash);
+    await waitForMining();
+    const key = db.wallet.address.toLowerCase();
+    db.tokenBalances[key] = (BigInt(db.tokenBalances[key] ?? '0') + raw).toString();
+    return { txHash, amount: raw.toString() };
   },
 };
 

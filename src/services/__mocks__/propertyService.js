@@ -1,41 +1,43 @@
 /**
- * MOCK — propertyService (contrat de biens)
+ * MOCK — propertyService (contrats RealEstateToken + Marketplace)
  *
- * État conservé en mémoire : acheter des parts modifie réellement le stock du bien,
- * le solde du token de paiement et le portefeuille de l'acheteur.
+ * Modèle réel : un bien ne porte ni prix ni stock. Le prix et le stock viennent
+ * des ANNONCES du marché secondaire (`property.listings`).
  *
- * Correspondance façade → contrat (CONTRACT_NAMES.property) :
- *   getListedProperties  → getListedProperties()
+ * Correspondance façade → contrats (CONTRACT_NAMES.property / marketplace) :
+ *   getListedProperties  → getListings() agrégé (annonces actives)
  *   getProperty          → getProperty(propertyId)
- *   getAvailableTokens   → getAvailableTokens(propertyId)
- *   buyTokens            → buyTokens(propertyId, amount)  [transaction]
+ *   getAvailableTokens   → somme des quantités des annonces actives
+ *   getListings          → getListings(propertyId)                     [NOUVEAU]
+ *   buyTokens            → buyShares(listingId, quantity) { value: prix × quantité }
+ *   sellShares           → setApprovalForAll puis createListing        [NOUVEAU, 2 étapes]
+ *   cancelListing        → cancelListing(listingId)                    [NOUVEAU]
  *   getTokenBalance      → getTokenBalance(propertyId, account)
  *   getPortfolio         → getPortfolio(account)
- *   getAdminProperties   → getAllProperties()             [extension admin]
- *   createProperty       → createProperty(...)             [admin — transaction]
- *   publishProperty      → publishProperty(propertyId)     [admin — transaction]
+ *   getAdminProperties   → getAllProperties()                          [extension admin]
+ *   createProperty       → createProperty(name, location, metadataURI, totalSupply, initialHolder) [admin]
+ *   publishProperty      → createListing(...)                          [admin, 2 étapes]
  */
 
 import { CONTRACT_NAMES } from '../contractNames.js';
 import { ERROR_CODES, Web3Error } from '../errors.js';
-import { formatCurrency } from '../../lib/format.js';
+import { formatEthAmount, parseEthAmount } from '../../lib/format.js';
 import {
-  PAYMENT_TOKEN_DECIMALS,
-  PAYMENT_TOKEN_SYMBOL,
-} from '../mockData.js';
-import {
+  getActiveListings,
   getMockDb,
   getMockScenario,
   requireAddress,
   requireProperty,
   simulateDelay,
   startTransaction,
+  toPublicListing,
   toPublicProperty,
   waitForMining,
   randomTxHash,
 } from './mockRuntime.js';
 
 const PROPERTY_FN = CONTRACT_NAMES.property;
+const MARKETPLACE_FN = CONTRACT_NAMES.marketplace;
 const DEFAULT_PROPERTY_IMAGE = '/images/placeholder-property.svg';
 
 /* -------------------------------------------------------------------------- */
@@ -63,27 +65,52 @@ function parseQuantity(amount) {
   return quantity;
 }
 
-function parseRawAmount(pricePerToken) {
-  const text = String(pricePerToken ?? '').trim();
-  if (!/^\d+$/.test(text) || BigInt(text) <= 0n) {
+function parsePriceEth(pricePerShareEth) {
+  const text = String(pricePerShareEth ?? '').trim();
+  if (!text) {
+    throw new Web3Error(ERROR_CODES.INVALID_INPUT, 'Le prix par part est requis.');
+  }
+  try {
+    return parseEthAmount(text);
+  } catch {
     throw new Web3Error(
       ERROR_CODES.INVALID_INPUT,
-      'Le prix par part doit être un entier positif exprimé en unité minimale.',
+      'Le prix par part doit être un montant en ETH supérieur à zéro (ex. 0,25).',
     );
   }
-  return BigInt(text);
 }
 
 function requireAdmin() {
   const db = getMockDb();
   if (!db.wallet.connected) throw new Web3Error(ERROR_CODES.WALLET_NOT_CONNECTED);
-  if (!db.admins.includes(db.wallet.address.toLowerCase())) {
+  const key = db.wallet.address.toLowerCase();
+  const isOwner = key === String(db.propertyOwner || '').toLowerCase();
+  if (!isOwner && !db.admins.includes(key)) {
     throw new Web3Error(ERROR_CODES.UNAUTHORIZED);
   }
+  return key;
 }
 
 function sortByPropertyId(a, b) {
   return Number(a.propertyId) - Number(b.propertyId);
+}
+
+function findListing(listingId) {
+  const db = getMockDb();
+  for (const property of db.properties) {
+    const listing = (property.listings ?? []).find(
+      (item) => String(item.listingId) === String(listingId),
+    );
+    if (listing) return { property, listing };
+  }
+  throw new Web3Error(ERROR_CODES.INVALID_INPUT, `L'annonce #${listingId} est introuvable.`);
+}
+
+function adjustHolding(account, propertyId, delta) {
+  const db = getMockDb();
+  db.holdings[account] = db.holdings[account] ?? {};
+  const next = BigInt(db.holdings[account][propertyId] ?? 0) + delta;
+  db.holdings[account][propertyId] = (next > 0n ? next : 0n).toString();
 }
 
 /* -------------------------------------------------------------------------- */
@@ -91,7 +118,7 @@ function sortByPropertyId(a, b) {
 /* -------------------------------------------------------------------------- */
 
 /**
- * @contract getListedProperties
+ * @contract getListings (agrégé)
  * @returns {Promise<import('../index.js').Property[]>}
  */
 async function getListedProperties() {
@@ -99,7 +126,7 @@ async function getListedProperties() {
   if (getMockScenario() === 'emptyMarketplace') return [];
   const db = getMockDb();
   return db.properties
-    .filter((property) => property.isPublished)
+    .filter((property) => getActiveListings(property).length > 0)
     .sort(sortByPropertyId)
     .map(toPublicProperty);
 }
@@ -115,15 +142,29 @@ async function getProperty(propertyId) {
 }
 
 /**
- * @contract getAvailableTokens
- * @param {string} propertyId
- * @returns {Promise<string>} nombre de parts encore disponibles
+ * @returns {Promise<string>} nombre de parts encore disponibles (annonces actives)
  */
 async function getAvailableTokens(propertyId) {
   await simulateDelay();
   const property = requireProperty(propertyId);
-  const available = BigInt(property.totalTokens) - BigInt(property.soldTokens);
-  return (available > 0n ? available : 0n).toString();
+  const available = getActiveListings(property).reduce(
+    (sum, listing) => sum + BigInt(listing.quantity),
+    0n,
+  );
+  return available.toString();
+}
+
+/**
+ * Annonces actives d'un bien, triées par prix croissant.
+ * @contract getListings
+ * @param {string} propertyId
+ * @returns {Promise<import('../index.js').Listing[]>}
+ */
+async function getListings(propertyId) {
+  await simulateDelay();
+  const property = requireProperty(propertyId);
+  const viewer = getMockDb().wallet.connected ? getMockDb().wallet.address : null;
+  return getActiveListings(property).map((listing) => toPublicListing(listing, viewer));
 }
 
 /**
@@ -158,7 +199,8 @@ async function getPortfolio(account) {
       const quantity = BigInt(balance ?? 0);
       if (quantity <= 0n) return null;
       const total = BigInt(property.totalTokens);
-      const ownershipPercent = Number((quantity * 1_000_000n) / total) / 10_000;
+      const ownershipPercent =
+        total > 0n ? Number((quantity * 1_000_000n) / total) / 10_000 : 0;
       return {
         property: toPublicProperty(property),
         balance: quantity.toString(),
@@ -187,12 +229,13 @@ async function getAdminProperties() {
 /* -------------------------------------------------------------------------- */
 
 /**
- * Achat de parts. Scénarios : userRejects (avant soumission), txFails (revert après soumission).
- * @contract buyTokens
+ * Achat de parts sur l'annonce active la moins chère.
+ * Scénarios : userRejects (avant soumission), txFails (revert après soumission).
+ * @contract buyShares(listingId, quantity) payable
  * @param {string|number} propertyId
  * @param {number|string} amount nombre entier de parts
  * @param {{onSubmitted?: (txHash: string) => void}} [options]
- * @returns {Promise<{txHash: string}>}
+ * @returns {Promise<{txHash: string, listingId: string, quantity: string, totalPaidWei: string}>}
  */
 async function buyTokens(propertyId, amount, options = {}) {
   const { onSubmitted } = options;
@@ -202,67 +245,149 @@ async function buyTokens(propertyId, amount, options = {}) {
   const db = getMockDb();
   const property = requireProperty(propertyId);
 
-  if (!property.isPublished) {
-    throw new Web3Error(
-      ERROR_CODES.INVALID_INPUT,
-      "Ce bien n'est pas encore ouvert à l'investissement.",
-    );
-  }
-
-  const available = BigInt(property.totalTokens) - BigInt(property.soldTokens);
-  if (quantity > available) {
-    const remaining = available > 0n ? available.toString() : '0';
+  const listings = getActiveListings(property);
+  if (listings.length === 0) {
     throw new Web3Error(
       ERROR_CODES.TOKENS_UNAVAILABLE,
-      available > 0n
-        ? `Il ne reste que ${remaining} parts disponibles pour ce bien.`
-        : "Toutes les parts de ce bien ont déjà été vendues.",
+      "Aucune annonce active pour ce bien : les parts ne sont pas disponibles à l'achat.",
     );
   }
 
-  const cost = quantity * BigInt(property.pricePerToken);
-  const balance = BigInt(db.tokenBalances[buyer] ?? '0');
-  if (balance < cost) {
-    const missing = cost - balance;
-    const missingText = formatCurrency(missing.toString(), {
-      decimals: PAYMENT_TOKEN_DECIMALS,
-      symbol: PAYMENT_TOKEN_SYMBOL,
-    });
+  const listing = listings[0];
+  const listingQuantity = BigInt(listing.quantity);
+  if (quantity > listingQuantity) {
+    throw new Web3Error(
+      ERROR_CODES.TOKENS_UNAVAILABLE,
+      `Il ne reste que ${listingQuantity.toString()} parts disponibles sur cette annonce.`,
+    );
+  }
+
+  const cost = quantity * BigInt(listing.pricePerShareWei);
+  const ethBalance = BigInt(db.ethBalances[buyer] ?? '0');
+  if (ethBalance < cost) {
     throw new Web3Error(
       ERROR_CODES.INSUFFICIENT_FUNDS,
-      `Solde insuffisant : il vous manque ${missingText} pour cet achat.`,
+      `Solde ETH insuffisant : il vous manque ${formatEthAmount(
+        (cost - ethBalance).toString(),
+      )} pour cet achat.`,
     );
   }
 
-  // Signature accordée → la transaction part sur le réseau
+  // Signature accordée → la transaction part sur le réseau (value = prix × quantité).
   const txHash = randomTxHash();
   onSubmitted?.(txHash);
 
-  // Attente de confirmation (peut échouer : scénario txFails), puis mutations
   await waitForMining();
 
-  property.soldTokens = (BigInt(property.soldTokens) + quantity).toString();
-  property.availableTokens = (BigInt(property.totalTokens) - BigInt(property.soldTokens)).toString();
-  db.tokenBalances[buyer] = (balance - cost).toString();
-  db.holdings[buyer] = db.holdings[buyer] ?? {};
-  db.holdings[buyer][property.propertyId] = (
-    BigInt(db.holdings[buyer][property.propertyId] ?? 0) + quantity
-  ).toString();
+  // Effets de buyShares : l'annonce diminue, les parts passent du vendeur à l'acheteur.
+  listing.quantity = (listingQuantity - quantity).toString();
+  db.ethBalances[buyer] = (ethBalance - cost).toString();
+  const sellerKey = listing.seller;
+  db.ethBalances[sellerKey] = (BigInt(db.ethBalances[sellerKey] ?? '0') + cost).toString();
+  adjustHolding(sellerKey, property.propertyId, -quantity);
+  adjustHolding(buyer, property.propertyId, quantity);
 
-  return { txHash };
+  return {
+    txHash,
+    listingId: listing.listingId,
+    quantity: quantity.toString(),
+    totalPaidWei: cost.toString(),
+  };
 }
 
 /**
- * Création d'un bien (brouillon non publié).
- * @contract createProperty
- * @param {{title: string, location: string, metadataURI: string, totalTokens: string|number, pricePerToken: string, imageUrl?: string, description?: string, propertyType?: string, expectedYieldPercent?: number|null}} input
+ * Mise en vente de parts : 1) autorisation du marché, 2) publication de l'annonce.
+ * @contract setApprovalForAll puis createListing
+ * @param {{propertyId: string, quantity: number|string, pricePerShareEth: string|number}} input
+ * @param {{onStep?: (step: {step: 1|2, status: 'pending'|'done'|'error'}) => void, onSubmitted?: (txHash: string) => void}} [options]
+ * @returns {Promise<{listingId: string, txHash: string}>}
+ */
+async function sellShares(input = {}, options = {}) {
+  const { onStep, onSubmitted } = options;
+  const quantity = parseQuantity(input.quantity);
+  const priceWei = parsePriceEth(input.pricePerShareEth);
+
+  const seller = await startTransaction();
+  const db = getMockDb();
+  const property = requireProperty(input.propertyId);
+
+  const held = BigInt(db.holdings[seller]?.[property.propertyId] ?? 0);
+  if (held < quantity) {
+    throw new Web3Error(
+      ERROR_CODES.SELLER_BALANCE_TOO_LOW,
+      `Vous ne détenez que ${held.toString()} part(s) de ce bien.`,
+    );
+  }
+
+  let currentStep = 1;
+  try {
+    // Étape 1 : setApprovalForAll(marketplace, true)
+    onStep?.({ step: 1, status: 'pending' });
+    const approvalHash = randomTxHash();
+    onSubmitted?.(approvalHash);
+    await waitForMining();
+    onStep?.({ step: 1, status: 'done' });
+
+    // Étape 2 : createListing(propertyId, quantity, price)
+    currentStep = 2;
+    onStep?.({ step: 2, status: 'pending' });
+    const txHash = randomTxHash();
+    onSubmitted?.(txHash);
+    await waitForMining();
+
+    const listingId = String(db.nextListingId);
+    db.nextListingId += 1;
+    property.listings.push({
+      listingId,
+      seller,
+      propertyId: property.propertyId,
+      quantity: quantity.toString(),
+      pricePerShareWei: priceWei,
+    });
+    onStep?.({ step: 2, status: 'done' });
+    return { listingId, txHash };
+  } catch (error) {
+    onStep?.({ step: currentStep, status: 'error' });
+    throw error;
+  }
+}
+
+/**
+ * Annulation d'une annonce par son vendeur.
+ * @contract cancelListing
+ * @param {string} listingId
+ * @returns {Promise<{txHash: string, listingId: string}>}
+ */
+async function cancelListing(listingId) {
+  const seller = await startTransaction();
+  const { listing } = findListing(listingId);
+  if (listing.seller !== seller) {
+    throw new Web3Error(
+      ERROR_CODES.UNAUTHORIZED,
+      "Seul le vendeur de l'annonce peut l'annuler.",
+    );
+  }
+  if (BigInt(listing.quantity) <= 0n) {
+    throw new Web3Error(ERROR_CODES.LISTING_INACTIVE);
+  }
+
+  const txHash = randomTxHash();
+  await waitForMining();
+  listing.quantity = '0';
+  return { txHash, listingId: String(listingId) };
+}
+
+/**
+ * Création d'un bien (aucune annonce associée).
+ * @contract createProperty(name, location, metadataURI, totalSupply, initialHolder)
+ * @param {{title?: string, name?: string, location: string, metadataURI?: string, totalTokens: string|number, initialHolder?: string, imageUrl?: string, description?: string, propertyType?: string, expectedYieldPercent?: number|null}} input
  * @returns {Promise<object>} le bien créé (Property)
  */
 async function createProperty(input = {}) {
-  const title = String(input.title ?? '').trim();
+  const title = String(input.title ?? input.name ?? '').trim();
   const location = String(input.location ?? '').trim();
   if (title.length < 3) {
-    throw new Web3Error(ERROR_CODES.INVALID_INPUT, 'Le titre du bien est requis (3 caractères minimum).');
+    throw new Web3Error(ERROR_CODES.INVALID_INPUT, 'Le nom du bien est requis (3 caractères minimum).');
   }
   if (location.length < 3) {
     throw new Web3Error(ERROR_CODES.INVALID_INPUT, 'La localisation du bien est requise (3 caractères minimum).');
@@ -275,16 +400,11 @@ async function createProperty(input = {}) {
       'Le nombre total de parts doit être un entier compris entre 1 et 10 000 000.',
     );
   }
-  const pricePerToken = parseRawAmount(input.pricePerToken);
 
-  let expectedYieldPercent = null;
-  if (input.expectedYieldPercent !== undefined && input.expectedYieldPercent !== null && input.expectedYieldPercent !== '') {
-    const parsedYield = Number(input.expectedYieldPercent);
-    if (!Number.isFinite(parsedYield) || parsedYield < 0 || parsedYield > 100) {
-      throw new Web3Error(ERROR_CODES.INVALID_INPUT, 'Le rendement indicatif doit être compris entre 0 et 100 %.');
-    }
-    expectedYieldPercent = parsedYield;
-  }
+  const signer = await startTransaction();
+  const holder = input.initialHolder
+    ? requireAddress(input.initialHolder, 'adresse du détenteur initial')
+    : signer;
 
   const imageUrl =
     typeof input.imageUrl === 'string' && input.imageUrl.trim()
@@ -295,7 +415,6 @@ async function createProperty(input = {}) {
       ? input.metadataURI.trim()
       : `ipfs://valorim-demo/properties/draft-${Date.now()}.json`;
 
-  await startTransaction();
   await waitForMining();
 
   const db = getMockDb();
@@ -304,40 +423,84 @@ async function createProperty(input = {}) {
 
   const property = {
     propertyId,
-    title,
+    name: title,
     location,
     metadataURI,
     imageUrl,
     gallery: [imageUrl],
     description: String(input.description ?? '').trim(),
     totalTokens: BigInt(totalText).toString(),
-    soldTokens: '0',
-    availableTokens: BigInt(totalText).toString(),
-    pricePerToken: pricePerToken.toString(),
-    isPublished: false,
-    expectedYieldPercent,
+    expectedYieldPercent:
+      input.expectedYieldPercent === undefined || input.expectedYieldPercent === null
+        ? null
+        : Number(input.expectedYieldPercent),
     propertyType: String(input.propertyType ?? 'Autre').trim() || 'Autre',
     createdAt: new Date().toISOString(),
+    initialHolder: holder,
+    listings: [],
   };
   db.properties.push(property);
+  adjustHolding(holder, propertyId, BigInt(totalText));
   return toPublicProperty(property);
 }
 
 /**
- * Publication d'un bien (le rend visible dans la marketplace).
- * @contract publishProperty
+ * Publication d'une annonce pour un bien (le rend visible dans la marketplace).
+ * 1) autorisation du marché, 2) createListing.
+ * @contract setApprovalForAll puis createListing
  * @param {string} propertyId
+ * @param {{quantity: number|string, pricePerShareEth: string|number}} input
+ * @param {{onStep?: (step: {step: 1|2, status: 'pending'|'done'|'error'}) => void, onSubmitted?: (txHash: string) => void}} [options]
  * @returns {Promise<object>} le bien publié
  */
-async function publishProperty(propertyId) {
-  await startTransaction();
+async function publishProperty(propertyId, input = {}, options = {}) {
+  const { onStep, onSubmitted } = options;
+  const quantity = parseQuantity(input.quantity);
+  const priceWei = parsePriceEth(input.pricePerShareEth);
+
+  const signer = await startTransaction();
+  requireAdmin();
+  const db = getMockDb();
   const property = requireProperty(propertyId);
-  if (property.isPublished) {
-    throw new Web3Error(ERROR_CODES.INVALID_INPUT, 'Ce bien est déjà publié dans la marketplace.');
+  const seller = property.initialHolder
+    ? requireAddress(property.initialHolder, 'adresse du détenteur initial')
+    : signer;
+
+  const held = BigInt(db.holdings[seller]?.[property.propertyId] ?? 0);
+  if (held < quantity) {
+    throw new Web3Error(
+      ERROR_CODES.SELLER_BALANCE_TOO_LOW,
+      `Le détenteur ne possède que ${held.toString()} part(s) de ce bien.`,
+    );
   }
-  await waitForMining();
-  property.isPublished = true;
-  return toPublicProperty(property);
+
+  let currentStep = 1;
+  try {
+    onStep?.({ step: 1, status: 'pending' });
+    onSubmitted?.(randomTxHash());
+    await waitForMining();
+    onStep?.({ step: 1, status: 'done' });
+
+    currentStep = 2;
+    onStep?.({ step: 2, status: 'pending' });
+    onSubmitted?.(randomTxHash());
+    await waitForMining();
+
+    const listingId = String(db.nextListingId);
+    db.nextListingId += 1;
+    property.listings.push({
+      listingId,
+      seller,
+      propertyId: property.propertyId,
+      quantity: quantity.toString(),
+      pricePerShareWei: priceWei,
+    });
+    onStep?.({ step: 2, status: 'done' });
+    return toPublicProperty(property);
+  } catch (error) {
+    onStep?.({ step: currentStep, status: 'error' });
+    throw error;
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -349,11 +512,14 @@ export const propertyService = {
   getListedProperties,
   getProperty,
   getAvailableTokens,
+  getListings,
   getTokenBalance,
   getPortfolio,
   getAdminProperties,
   // Écriture
   buyTokens,
+  sellShares,
+  cancelListing,
   createProperty,
   publishProperty,
   // Regroupement admin (pratique pour les écrans d'administration)
@@ -363,7 +529,7 @@ export const propertyService = {
     publishProperty,
   },
   /** Noms de contrat utilisés par ce service (documentation / débogage). */
-  contractNames: PROPERTY_FN,
+  contractNames: { ...PROPERTY_FN, marketplace: MARKETPLACE_FN },
 };
 
 export { setMockScenario, getMockScenario, MOCK_SCENARIOS } from './mockRuntime.js';

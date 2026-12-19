@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { HandCoins } from 'lucide-react';
+import { useWallet } from '@/hooks/useWallet.js';
 import { useTransaction } from '@/hooks/useTransaction.js';
 import { useToast } from '@/context/ToastContext.jsx';
 import { ERROR_CODES, formatCurrency, getErrorMessage, incomeService } from '@/services';
@@ -25,10 +26,11 @@ export function ClaimIncomeButton({
 }) {
   const toast = useToast();
   const tx = useTransaction();
+  const wallet = useWallet();
   const [open, setOpen] = useState(false);
 
   const runClaim = async () => {
-    if (tx.isBusy) return;
+    if (tx.isBusy || wallet.data.contractPaused) return;
     setOpen(true);
     tx.reset();
     const outcome = await tx.execute(({ onSubmitted, onProgress }) =>
@@ -72,7 +74,7 @@ export function ClaimIncomeButton({
         size={size}
         className={cn(className)}
         leftIcon={showIcon ? HandCoins : undefined}
-        disabled={disabled}
+        disabled={disabled || wallet.data.contractPaused}
         fullWidth={fullWidth}
         onClick={runClaim}
       >

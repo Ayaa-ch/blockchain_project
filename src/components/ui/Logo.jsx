@@ -49,7 +49,7 @@ export function Logo({ showText = true, tone = 'default', className, iconClassNa
       {showText ? (
         <span
           className={cn(
-            'font-display text-[1.45rem] font-bold leading-none tracking-tight',
+            'font-brand text-[1.45rem] font-bold leading-none tracking-tight',
             tone === 'light' ? 'text-white' : 'text-ink',
             textClassName,
           )}

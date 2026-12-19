@@ -1,14 +1,17 @@
 /**
  * Données de démonstration des mocks (aucune blockchain, aucun wallet requis).
  *
- * - 6 biens publiés (villa, appartement, bureaux, local commercial, résidence étudiante, riad)
- * - un portefeuille de démonstration (compte investisseur + rôle admin pour la démo)
- * - un historique de distributions de loyers sur les 6 derniers mois
- * - des soldes en token de paiement (rUSD, 18 décimales)
+ * Modèle des contrats réels :
+ * - un bien = { propertyId, name, location, metadataURI } (pas de prix ni de stock) ;
+ * - les prix et le stock viennent d'ANNONCES (listings) : { listingId, seller, propertyId,
+ *   quantity, pricePerShareWei } ;
+ * - le prix des parts est en ETH (18 décimales), les revenus dans le token MRI.
+ *
+ * La base contient 6 biens (dont un sans annonce et un avec une annonce vendue),
+ * un portefeuille de démonstration, un historique de distributions de loyers
+ * et des soldes en token de paiement (MRI, 18 décimales).
  *
  * Tous les montants `uint256` sont des chaînes en unité minimale.
- * Le portefeuille de démonstration est aussi l'administrateur de la plateforme,
- * ce qui permet de tester la page /admin sans changer de compte.
  */
 
 import env from '../config/env.js';
@@ -17,6 +20,19 @@ export const PAYMENT_TOKEN_DECIMALS = env.paymentTokenDecimals;
 export const PAYMENT_TOKEN_SYMBOL = env.paymentTokenSymbol;
 /** 1 token en unité minimale : 10^18 par défaut. */
 export const UNIT = 10n ** BigInt(PAYMENT_TOKEN_DECIMALS);
+
+/** Décimales et unité du prix des parts (ETH). */
+export const ETH_DECIMALS = 18;
+export const ETH_UNIT = 10n ** BigInt(ETH_DECIMALS);
+
+/** Convertit un montant ETH décimal (« 0.52 ») en wei (chaîne). */
+export function toEthWei(value) {
+  const text = String(value ?? '').trim().replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(text)) return '0';
+  const [integerPart, fractionPart = ''] = text.split('.');
+  const fraction = fractionPart.slice(0, ETH_DECIMALS).padEnd(ETH_DECIMALS, '0');
+  return (BigInt(integerPart || '0') * ETH_UNIT + BigInt(fraction || '0')).toString();
+}
 
 /** Réseau attendu par la plateforme (issu de .env). */
 export const EXPECTED_NETWORK = Object.freeze({
@@ -36,7 +52,7 @@ export const OTHER_INVESTORS = Object.freeze([
   '0x5E7a9C1b3D5f7A9c1E3b5D7f9A1c3E5b7D9f1A3c',
 ]);
 
-/** Solde initial du compte de démonstration : 125 000 rUSD. */
+/** Solde initial du compte de démonstration : 125 000 MRI. */
 export const INITIAL_INVESTOR_BALANCE_UNITS = 125_000;
 
 /** Construit un montant brut (unité minimale) depuis un nombre entier d'unités. */
@@ -74,102 +90,104 @@ function dateMonthsAgo(months, day = 5, hour = 10) {
 
 const IMG = '/images/properties';
 
-/** Définition des 6 biens de démonstration. */
+/**
+ * Définition des 6 biens de démonstration.
+ * `listings` : annonces du marché secondaire (une quantité à 0 = annonce vendue).
+ */
 const PROPERTY_SEEDS = [
   {
     propertyId: '1',
     slug: 'villa-azur',
-    title: 'Villa Azur',
+    name: 'Villa Azur',
     location: 'Saint-Jean-Cap-Ferrat, France',
     propertyType: 'Villa',
     description:
       "Nichée sur les hauteurs de Saint-Jean-Cap-Ferrat, cette villa contemporaine de 320 m² ouvre sur la Méditerranée depuis sa piscine à débordement et sa terrasse en pierre naturelle. Cinq chambres, un jardin méditerranéen de 1 800 m² et un accès privé à la mer composent un bien d'exception, loué à une clientèle internationale.",
     totalTokens: 1200,
-    soldTokens: 1042,
-    priceUnits: 500,
     expectedYieldPercent: 6.4,
-    isPublished: true,
     createdAt: dateDaysAgo(75),
+    listings: [
+      { seller: OTHER_INVESTORS[0], quantity: 120, priceEth: '0.5' },
+      { seller: INVESTOR_ADDRESS, quantity: 60, priceEth: '0.52' },
+      { seller: OTHER_INVESTORS[1], quantity: 0, priceEth: '0.55' },
+    ],
   },
   {
     propertyId: '2',
     slug: 'haussmann',
-    title: 'Les Jardins Haussmann',
+    name: 'Les Jardins Haussmann',
     location: 'Paris 7e, France',
     propertyType: 'Appartement',
     description:
       "Au cœur du 7e arrondissement, cet appartement de réception de 145 m² associe moulures d'époque, parquet en point de Hongrie et volumes baignés de lumière. Sa situation rare, entre le Bon Marché et les Invalides, assure une demande locative durable et un patrimoine solide.",
     totalTokens: 2000,
-    soldTokens: 1510,
-    priceUnits: 250,
     expectedYieldPercent: 4.9,
-    isPublished: true,
     createdAt: dateDaysAgo(62),
+    listings: [
+      { seller: OTHER_INVESTORS[0], quantity: 80, priceEth: '0.25' },
+      { seller: INVESTOR_ADDRESS, quantity: 100, priceEth: '0.26' },
+    ],
   },
   {
     propertyId: '3',
     slug: 'horizon',
-    title: 'Horizon Business Center',
+    name: 'Horizon Business Center',
     location: 'Lyon Part-Dieu, France',
     propertyType: 'Bureaux',
     description:
       "Immeuble de bureaux de nouvelle génération de 4 200 m² à deux pas de la gare Part-Dieu, labellisé HQE. Ses plateaux flexibles, ses espaces de coworking et ses terrasses végétalisées attirent des locataires tertiaires de premier plan sous baux longs.",
     totalTokens: 3000,
-    soldTokens: 2820,
-    priceUnits: 180,
     expectedYieldPercent: 7.1,
-    isPublished: true,
     createdAt: dateDaysAgo(48),
+    listings: [{ seller: OTHER_INVESTORS[1], quantity: 150, priceEth: '0.18' }],
   },
   {
     propertyId: '4',
     slug: 'galerie',
-    title: 'Galerie Saint-Honoré',
+    name: 'Galerie Saint-Honoré',
     location: 'Bordeaux, France',
     propertyType: 'Local commercial',
     description:
       "En plein cœur du triangle d'or bordelais, ce local commercial de 180 m² bénéficie d'une vitrine d'angle à forte visibilité et d'un emplacement piéton très passant. Le bail en cours, signé avec une enseigne nationale, garantit un revenu locatif stable et indexé.",
     totalTokens: 900,
-    soldTokens: 318,
-    priceUnits: 320,
     expectedYieldPercent: 8.2,
-    isPublished: true,
     createdAt: dateDaysAgo(9),
+    // Bien sans annonce : invisible dans la marketplace tant qu'aucune annonce n'est publiée.
+    listings: [],
   },
   {
     propertyId: '5',
     slug: 'campus',
-    title: 'Résidence Campus',
+    name: 'Résidence Campus',
     location: 'Toulouse, France',
     propertyType: 'Résidence étudiante',
     description:
       "À dix minutes du campus de Rangueil, cette résidence étudiante de 110 logements meublés propose des studios connectés, un espace de travail partagé et une laverie. La forte demande étudiante et les baux mobilité courts assurent un taux d'occupation élevé toute l'année.",
     totalTokens: 1600,
-    soldTokens: 896,
-    priceUnits: 150,
     expectedYieldPercent: 6.8,
-    isPublished: true,
     createdAt: dateDaysAgo(37),
+    listings: [
+      { seller: INVESTOR_ADDRESS, quantity: 40, priceEth: '0.15' },
+      { seller: OTHER_INVESTORS[0], quantity: 50, priceEth: '0.16' },
+    ],
   },
   {
     propertyId: '6',
     slug: 'riad',
-    title: 'Riad Al Andalous',
+    name: 'Riad Al Andalous',
     location: 'Marrakech, Maroc',
     propertyType: 'Riad',
     description:
       "Au sein de la médina de Marrakech, ce riad du XIXe siècle restauré déploie sept suites autour d'un patio planté d'orangers et d'une piscine en zellige. Exploité en maison d'hôtes de charme, il séduit une clientèle internationale en quête d'authenticité.",
     totalTokens: 1000,
-    soldTokens: 640,
-    priceUnits: 220,
     expectedYieldPercent: 7.6,
-    isPublished: true,
     createdAt: dateDaysAgo(21),
+    listings: [{ seller: OTHER_INVESTORS[2], quantity: 25, priceEth: '0.22' }],
   },
 ];
 
 /** Portefeuille initial du compte de démonstration (en parts, pas en unité minimale). */
-const INVESTOR_HOLDINGS = { 1: 96, 2: 150, 3: 45, 5: 64, 6: 50 };
+const INVESTOR_HOLDINGS = { 1: 96, 2: 150, 3: 45, 4: 100, 5: 64, 6: 50 };
 
 const OTHER_HOLDINGS = {
   [lower(OTHER_INVESTORS[0])]: { 1: 120, 2: 80, 3: 300, 4: 40, 5: 90, 6: 60 },
@@ -177,51 +195,36 @@ const OTHER_HOLDINGS = {
   [lower(OTHER_INVESTORS[2])]: { 2: 45, 6: 25 },
 };
 
-/**
- * Plan des dépôts de loyers passés.
- * `eligible` = nombre de parts éligibles au moment du snapshot (totalEligible).
- * `claimed` = le compte de démonstration a-t-il déjà réclamé cette distribution ?
- */
-const DISTRIBUTION_PLAN = [
-  // Villa Azur
-  { propertyId: '1', amountUnits: 6400, eligible: 1040, monthsAgo: 5, claimed: true },
-  { propertyId: '1', amountUnits: 6400, eligible: 1040, monthsAgo: 4, claimed: true },
-  { propertyId: '1', amountUnits: 6400, eligible: 1040, monthsAgo: 3, claimed: true },
-  { propertyId: '1', amountUnits: 6400, eligible: 1040, daysAgo: 6, claimed: false },
-  // Les Jardins Haussmann
-  { propertyId: '2', amountUnits: 4200, eligible: 1500, monthsAgo: 5, claimed: true },
-  { propertyId: '2', amountUnits: 4200, eligible: 1500, monthsAgo: 3, claimed: true },
-  { propertyId: '2', amountUnits: 4200, eligible: 1500, daysAgo: 3, claimed: false },
-  // Horizon Business Center
-  { propertyId: '3', amountUnits: 9000, eligible: 2800, monthsAgo: 6, claimed: true },
-  { propertyId: '3', amountUnits: 9000, eligible: 2800, monthsAgo: 3, claimed: true },
-  { propertyId: '3', amountUnits: 9000, eligible: 2800, daysAgo: 9, claimed: false },
-  // Résidence Campus
-  { propertyId: '5', amountUnits: 3200, eligible: 880, monthsAgo: 4, claimed: true },
-  { propertyId: '5', amountUnits: 3200, eligible: 880, daysAgo: 4, claimed: false },
-  // Riad Al Andalous
-  { propertyId: '6', amountUnits: 2750, eligible: 640, monthsAgo: 4, claimed: true },
-  { propertyId: '6', amountUnits: 2750, eligible: 640, daysAgo: 2, claimed: false },
-];
-
 function buildProperties() {
-  return PROPERTY_SEEDS.map((seed) => ({
-    propertyId: seed.propertyId,
-    title: seed.title,
-    location: seed.location,
-    metadataURI: `ipfs://valorim-demo/properties/${seed.slug}.json`,
-    imageUrl: `${IMG}/${seed.slug}-cover.jpg`,
-    gallery: [`${IMG}/${seed.slug}-1.jpg`, `${IMG}/${seed.slug}-2.jpg`, `${IMG}/${seed.slug}-3.jpg`],
-    description: seed.description,
-    totalTokens: String(seed.totalTokens),
-    soldTokens: String(seed.soldTokens),
-    availableTokens: String(seed.totalTokens - seed.soldTokens),
-    pricePerToken: toRaw(seed.priceUnits),
-    isPublished: seed.isPublished,
-    expectedYieldPercent: seed.expectedYieldPercent,
-    propertyType: seed.propertyType,
-    createdAt: seed.createdAt,
-  }));
+  let nextListingId = 1;
+  const properties = PROPERTY_SEEDS.map((seed) => {
+    const listings = (seed.listings ?? []).map((listing) => {
+      const listingId = String(nextListingId);
+      nextListingId += 1;
+      return {
+        listingId,
+        seller: lower(listing.seller),
+        propertyId: seed.propertyId,
+        quantity: String(listing.quantity),
+        pricePerShareWei: toEthWei(listing.priceEth),
+      };
+    });
+    return {
+      propertyId: seed.propertyId,
+      name: seed.name,
+      location: seed.location,
+      metadataURI: `ipfs://valorim-demo/properties/${seed.slug}.json`,
+      imageUrl: `${IMG}/${seed.slug}-cover.jpg`,
+      gallery: [`${IMG}/${seed.slug}-1.jpg`, `${IMG}/${seed.slug}-2.jpg`, `${IMG}/${seed.slug}-3.jpg`],
+      description: seed.description,
+      totalTokens: String(seed.totalTokens),
+      expectedYieldPercent: seed.expectedYieldPercent,
+      propertyType: seed.propertyType,
+      createdAt: seed.createdAt,
+      listings,
+    };
+  });
+  return { properties, nextListingId };
 }
 
 function buildHoldings() {
@@ -233,14 +236,47 @@ function buildHoldings() {
   };
 }
 
+/** Revenus locatifs mensuels de référence par bien (en unités, données de démo). */
+const MONTHLY_INCOME_UNITS = { 1: 6400, 2: 4200, 3: 9000, 4: 2400, 5: 3200, 6: 2750 };
+/** Parts éligibles au moment du snapshot (proche des parts vendues). */
+const ELIGIBLE_TOKENS = { 1: 1040, 2: 1500, 3: 2800, 4: 310, 5: 880, 6: 640 };
+
+/**
+ * Historique de démonstration sur 12 mois : une distribution par mois et par bien,
+ * montants variés, mélange de distributions réclamées et en attente.
+ */
+function buildMonthlyDistributionPlan() {
+  const plan = [];
+  PROPERTY_SEEDS.forEach((seed, propertyIndex) => {
+    for (let monthsAgo = 11; monthsAgo >= 0; monthsAgo -= 1) {
+      const wobble = 0.82 + (((propertyIndex * 7 + monthsAgo * 3) % 9) / 9) * 0.36;
+      const amountUnits = Math.round(MONTHLY_INCOME_UNITS[seed.propertyId] * wobble);
+      const claimed =
+        monthsAgo === 0 ? false : monthsAgo >= 2 ? true : propertyIndex % 2 === 0;
+      plan.push({
+        propertyId: seed.propertyId,
+        amountUnits,
+        eligible: ELIGIBLE_TOKENS[seed.propertyId],
+        monthsAgo,
+        claimed,
+      });
+    }
+  });
+  return plan;
+}
+
 function buildDistributions(holdings) {
-  const entries = DISTRIBUTION_PLAN.map((plan) => {
-    const timestamp =
-      plan.daysAgo !== undefined
-        ? dateDaysAgo(plan.daysAgo, 9)
-        : dateMonthsAgo(plan.monthsAgo, 5, 10);
-    return { ...plan, timestamp };
-  }).sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+  const entries = buildMonthlyDistributionPlan()
+    .map((plan, index) => {
+      let timestamp =
+        plan.daysAgo !== undefined
+          ? dateDaysAgo(plan.daysAgo, 9)
+          : dateMonthsAgo(plan.monthsAgo, 5, 10);
+      // Une distribution ne peut pas être datée dans le futur (mois courant).
+      if (new Date(timestamp).getTime() > Date.now()) timestamp = dateDaysAgo(2 + (index % 5), 9);
+      return { ...plan, timestamp };
+    })
+    .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
 
   const investorKey = lower(INVESTOR_ADDRESS);
   const baseBlock = 8_424_100;
@@ -307,7 +343,7 @@ function buildDistributions(holdings) {
  * @returns {object}
  */
 export function createInitialMockDb() {
-  const properties = buildProperties();
+  const { properties, nextListingId } = buildProperties();
   const holdings = buildHoldings();
   const distributions = buildDistributions(holdings);
 
@@ -318,15 +354,25 @@ export function createInitialMockDb() {
       chainOverride: null,
     },
     admins: [lower(ADMIN_ADDRESS)],
+    // Propriétaire du contrat des biens (rôle owner, distinct du rôle déposant).
+    propertyOwner: lower(ADMIN_ADDRESS),
+    paused: false,
     tokenBalances: {
       [lower(INVESTOR_ADDRESS)]: toRaw(INITIAL_INVESTOR_BALANCE_UNITS),
       [lower(OTHER_INVESTORS[0])]: toRaw(12_000),
       [lower(OTHER_INVESTORS[1])]: toRaw(8_500),
       [lower(OTHER_INVESTORS[2])]: toRaw(5_000),
     },
+    ethBalances: {
+      [lower(INVESTOR_ADDRESS)]: toEthWei('12'),
+      [lower(OTHER_INVESTORS[0])]: toEthWei('4'),
+      [lower(OTHER_INVESTORS[1])]: toEthWei('3'),
+      [lower(OTHER_INVESTORS[2])]: toEthWei('2'),
+    },
     allowances: {},
     properties,
     nextPropertyId: properties.length + 1,
+    nextListingId,
     holdings,
     distributions,
     nextDistributionId: distributions.length + 1,
@@ -351,7 +397,9 @@ export default {
   OTHER_INVESTORS,
   PAYMENT_TOKEN_SYMBOL,
   PAYMENT_TOKEN_DECIMALS,
+  ETH_DECIMALS,
   createInitialMockDb,
   resetMockDbInPlace,
   toRaw,
+  toEthWei,
 };

@@ -16,6 +16,8 @@ const INITIAL_STATE = {
   network: null,
   isAdmin: false,
   tokenBalanceRaw: null,
+  nativeBalanceRaw: null,
+  contractPaused: false,
   isInitializing: true,
   isConnecting: false,
   isSwitching: false,
@@ -55,8 +57,10 @@ export function WalletProvider({ children }) {
     if (address) {
       tasks.push(walletService.isAdmin(address).catch(() => false));
       tasks.push(walletService.getPaymentTokenBalance(address).catch(() => null));
+      tasks.push(Promise.resolve(walletService.getNativeBalance?.(address)).catch(() => null));
     }
-    const [network, adminFlag, balance] = await Promise.all(tasks);
+    tasks.push(Promise.resolve(walletService.getContractStatus?.()).catch(() => null));
+    const [network, adminFlag, balance, nativeBalance, contractStatus] = await Promise.all(tasks);
 
     if (syncId !== syncIdRef.current) return; // une synchronisation plus récente a pris le relais
     addressRef.current = address;
@@ -67,6 +71,8 @@ export function WalletProvider({ children }) {
       network: network ?? null,
       isAdmin: Boolean(adminFlag),
       tokenBalanceRaw: address ? balance ?? null : null,
+      nativeBalanceRaw: address ? nativeBalance ?? null : null,
+      contractPaused: Boolean(contractStatus?.paused),
       isInitializing: false,
     }));
   }, []);
@@ -130,14 +136,19 @@ export function WalletProvider({ children }) {
     }
   }, [syncWallet, toast]);
 
-  /** Rafraîchit uniquement le solde du token de paiement. */
+  /** Rafraîchit les soldes (token de paiement + ETH natif). */
   const refreshBalance = useCallback(async () => {
     const address = addressRef.current;
     if (!address) return null;
     try {
-      const balance = await walletService.getPaymentTokenBalance(address);
+      const [balance, nativeBalance] = await Promise.all([
+        walletService.getPaymentTokenBalance(address),
+        Promise.resolve(walletService.getNativeBalance?.(address)).catch(() => null),
+      ]);
       setState((prev) =>
-        prev.address === address ? { ...prev, tokenBalanceRaw: balance } : prev,
+        prev.address === address
+          ? { ...prev, tokenBalanceRaw: balance, nativeBalanceRaw: nativeBalance ?? prev.nativeBalanceRaw }
+          : prev,
       );
       return balance;
     } catch {
@@ -183,6 +194,8 @@ export function WalletProvider({ children }) {
       network: state.network,
       isAdmin: state.isAdmin,
       tokenBalanceRaw: state.tokenBalanceRaw,
+      nativeBalanceRaw: state.nativeBalanceRaw,
+      contractPaused: state.contractPaused,
       isAvailable: state.isAvailable,
       isCorrectNetwork: Boolean(state.network?.isExpected),
       expectedNetwork: { chainId: env.chainId, name: env.chainName },
@@ -192,6 +205,8 @@ export function WalletProvider({ children }) {
       state.network,
       state.isAdmin,
       state.tokenBalanceRaw,
+      state.nativeBalanceRaw,
+      state.contractPaused,
       state.isAvailable,
     ],
   );

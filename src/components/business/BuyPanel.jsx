@@ -17,7 +17,7 @@ import { useTransaction } from '@/hooks/useTransaction.js';
 import { useToast } from '@/context/ToastContext.jsx';
 import {
   ERROR_CODES,
-  formatCurrency,
+  formatEthAmount,
   formatNumber,
   formatPercent,
   getErrorMessage,
@@ -84,23 +84,29 @@ export function BuyPanel({ property, onPurchased, className }) {
   const fundedPercent = totalTokens > 0 ? Math.min(100, (soldTokens / totalTokens) * 100) : 0;
   const yieldPercent = property?.expectedYieldPercent;
   const isPublished = property?.isPublished !== false;
-  const soldOut = available <= 0;
+  const listings = Array.isArray(property?.listings) ? property.listings : [];
+  const cheapestListing = listings[0] ?? null;
+  const maxQuantity = cheapestListing
+    ? Math.max(0, Number(cheapestListing.quantity) || 0)
+    : available;
+  const soldOut = maxQuantity <= 0;
   const isConnected = Boolean(wallet.address);
   const isCorrectNetwork = wallet.isCorrectNetwork;
+  const isPaused = Boolean(wallet.contractPaused);
 
-  const [quantity, setQuantity] = useState(() => (available > 0 ? 1 : 0));
+  const [quantity, setQuantity] = useState(() => (maxQuantity > 0 ? 1 : 0));
   const [modalOpen, setModalOpen] = useState(false);
   const [lastPurchase, setLastPurchase] = useState(null);
 
   // Borne la quantité quand le stock disponible évolue (achat, rafraîchissement…).
   useEffect(() => {
     setQuantity((current) => {
-      if (available <= 0) return 0;
+      if (maxQuantity <= 0) return 0;
       if (current < 1) return 1;
-      if (current > available) return available;
+      if (current > maxQuantity) return maxQuantity;
       return current;
     });
-  }, [available]);
+  }, [maxQuantity]);
 
   // Réinitialise l'état local si l'on change de bien.
   useEffect(() => {
@@ -108,34 +114,35 @@ export function BuyPanel({ property, onPurchased, className }) {
     setModalOpen(false);
   }, [property?.propertyId]);
 
-  const safeQuantity = Math.max(0, Math.min(available, Math.floor(Number(quantity) || 0)));
+  const safeQuantity = Math.max(0, Math.min(maxQuantity, Math.floor(Number(quantity) || 0)));
 
   const totalRaw = useMemo(() => {
     try {
-      return multiplyRaw(property?.pricePerToken ?? '0', safeQuantity);
+      return multiplyRaw(cheapestListing?.pricePerShareWei ?? '0', safeQuantity);
     } catch {
       return '0';
     }
-  }, [property?.pricePerToken, safeQuantity]);
+  }, [cheapestListing?.pricePerShareWei, safeQuantity]);
 
   const totalCost = useMemo(() => toBigInt(totalRaw), [totalRaw]);
-  const balanceRaw =
-    wallet.tokenBalanceRaw !== null && wallet.tokenBalanceRaw !== undefined
-      ? toBigInt(wallet.tokenBalanceRaw)
+  const nativeBalanceRaw =
+    wallet.nativeBalanceRaw !== null && wallet.nativeBalanceRaw !== undefined
+      ? toBigInt(wallet.nativeBalanceRaw)
       : null;
   const insufficient = Boolean(
     isConnected &&
       isCorrectNetwork &&
-      balanceRaw !== null &&
+      nativeBalanceRaw !== null &&
       safeQuantity > 0 &&
-      balanceRaw < totalCost,
+      nativeBalanceRaw < totalCost,
   );
-  const missingRaw = insufficient && balanceRaw !== null ? (totalCost - balanceRaw).toString() : '0';
+  const missingRaw =
+    insufficient && nativeBalanceRaw !== null ? (totalCost - nativeBalanceRaw).toString() : '0';
   const ownershipPercent = totalTokens > 0 ? (safeQuantity / totalTokens) * 100 : 0;
   const hasBought = Boolean(lastPurchase);
 
   const handleBuy = async () => {
-    if (tx.isBusy) return;
+    if (tx.isBusy || isPaused) return;
     if (safeQuantity <= 0 || soldOut || !isPublished) return;
 
     setModalOpen(true);
@@ -152,7 +159,7 @@ export function BuyPanel({ property, onPurchased, className }) {
         'Achat confirmé',
         `${pluralize(purchase.quantity, 'part', 'parts')} de « ${property.title} » ajoutée${
           purchase.quantity > 1 ? 's' : ''
-        } à votre portefeuille pour ${formatCurrency(purchase.totalRaw)}.`,
+        } à votre portefeuille pour ${formatEthAmount(purchase.totalRaw)}.`,
       );
       await Promise.all([Promise.resolve(onPurchased?.()), refreshBalance()]);
       setQuantity(1);
@@ -165,6 +172,8 @@ export function BuyPanel({ property, onPurchased, className }) {
       toast.info('Achat annulé', getErrorMessage(error));
     } else if (code === ERROR_CODES.WRONG_NETWORK) {
       toast.warning('Mauvais réseau', getErrorMessage(error));
+    } else if (code === ERROR_CODES.CONTRACT_PAUSED) {
+      toast.warning('Contrat en pause', getErrorMessage(error));
     } else {
       toast.error("Échec de l'achat", getErrorMessage(error));
       if (code === ERROR_CODES.INSUFFICIENT_FUNDS || code === ERROR_CODES.TOKENS_UNAVAILABLE) {
@@ -186,7 +195,9 @@ export function BuyPanel({ property, onPurchased, className }) {
       <Card
         as="aside"
         aria-label="Acheter des parts"
-        className={cn('p-5 sm:p-6 lg:sticky lg:top-24', className)}
+        elevation="card"
+        style={{ backgroundColor: 'rgb(var(--surface-raised) / 0.88)' }}
+        className={cn('p-5 backdrop-blur-xl sm:p-6 lg:sticky lg:top-24', className)}
       >
         {/* En-tête : prix par part + rendement indicatif */}
         <div className="flex items-start justify-between gap-3">
@@ -195,7 +206,7 @@ export function BuyPanel({ property, onPurchased, className }) {
               Prix par part
             </p>
             <p className="mt-1 font-display text-3xl font-semibold leading-none text-ink">
-              {formatCurrency(property.pricePerToken)}
+              {formatEthAmount(property.pricePerToken)}
             </p>
           </div>
           {yieldPercent !== null && yieldPercent !== undefined ? (
@@ -232,7 +243,14 @@ export function BuyPanel({ property, onPurchased, className }) {
         ) : null}
 
         <div className="mt-5 border-t border-line pt-5">
-          {!isPublished ? (
+          {isPaused ? (
+            <PanelNotice
+              tone="warning"
+              icon={AlertCircle}
+              title="Contrat en pause"
+              text="Les opérations sont temporairement suspendues par l'administrateur. Réessayez plus tard."
+            />
+          ) : !isPublished ? (
             <PanelNotice
               tone="warning"
               icon={Clock}
@@ -260,27 +278,57 @@ export function BuyPanel({ property, onPurchased, className }) {
             </>
           ) : (
             <>
+              {listings.length > 1 && cheapestListing ? (
+                <p className="mb-3 text-xs text-ink-muted">
+                  Annonce #{cheapestListing.listingId} ·{' '}
+                  {formatEthAmount(cheapestListing.pricePerShareWei)} ·{' '}
+                  {formatNumber(cheapestListing.quantity)} parts disponibles
+                </p>
+              ) : null}
               <QuantityInput
                 id={`buy-quantity-${property.propertyId}`}
                 value={safeQuantity}
                 onChange={setQuantity}
                 min={1}
-                max={available}
-                disabled={tx.isBusy}
+                max={maxQuantity}
+                disabled={tx.isBusy || isPaused}
                 label="Nombre de parts"
-                helperText={`Maximum ${pluralize(available, 'part disponible', 'parts disponibles')} pour ce bien.`}
+                helperText={`Maximum ${pluralize(maxQuantity, 'part disponible', 'parts disponibles')} sur cette annonce.`}
               />
+
+              <div className="mt-4">
+                <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
+                  <label htmlFor={`buy-slider-${property.propertyId}`}>Simulateur</label>
+                  <span className="amount">{pluralize(safeQuantity, 'part', 'parts')}</span>
+                </div>
+                <input
+                  id={`buy-slider-${property.propertyId}`}
+                  type="range"
+                  min={1}
+                  max={Math.max(1, maxQuantity)}
+                  step={1}
+                  value={safeQuantity}
+                  onChange={(event) => setQuantity(Number(event.target.value))}
+                  disabled={tx.isBusy || isPaused}
+                  className="mt-2 h-2 w-full cursor-pointer appearance-none rounded-full bg-subtle accent-brand-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
+                  aria-label="Nombre de parts à acheter (simulateur)"
+                />
+                <div className="mt-1 flex justify-between text-2xs text-ink-subtle">
+                  <span>1</span>
+                  <span className="amount">{formatNumber(maxQuantity)}</span>
+                </div>
+              </div>
 
               <dl className="mt-5 space-y-2.5 rounded-xl border border-line bg-subtle/60 p-4 text-sm">
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-ink-muted">Total à payer</dt>
                   <dd className="font-display text-xl font-semibold tabular-nums text-ink">
-                    {formatCurrency(totalRaw)}
+                    {formatEthAmount(totalRaw)}
                   </dd>
                 </div>
                 {isConnected ? (
                   <div className="flex items-center justify-between gap-3">
-                    <dt className="text-ink-muted">Votre solde</dt>
+                    <dt className="text-ink-muted">Votre solde ETH</dt>
                     <dd
                       className={cn(
                         'font-semibold tabular-nums',
@@ -289,8 +337,8 @@ export function BuyPanel({ property, onPurchased, className }) {
                           : 'text-ink',
                       )}
                     >
-                      {balanceRaw !== null ? (
-                        formatCurrency(balanceRaw)
+                      {nativeBalanceRaw !== null ? (
+                        formatEthAmount(nativeBalanceRaw.toString())
                       ) : (
                         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-subtle">
                           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -302,7 +350,7 @@ export function BuyPanel({ property, onPurchased, className }) {
                 ) : null}
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-ink-muted">Part du bien détenue</dt>
-                  <dd className="font-semibold tabular-nums text-ink">
+                  <dd className="amount font-semibold text-ink">
                     {formatPercent(ownershipPercent, 2)}
                   </dd>
                 </div>
@@ -348,7 +396,7 @@ export function BuyPanel({ property, onPurchased, className }) {
                       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>
                         Solde insuffisant : il vous manque{' '}
-                        <strong>{formatCurrency(missingRaw)}</strong> pour cet achat.
+                        <strong>{formatEthAmount(missingRaw)}</strong> pour cet achat.
                       </span>
                     </p>
                   ) : null}
@@ -357,7 +405,7 @@ export function BuyPanel({ property, onPurchased, className }) {
                     size="lg"
                     fullWidth
                     leftIcon={ShoppingCart}
-                    disabled={insufficient || safeQuantity <= 0 || tx.isBusy}
+                    disabled={insufficient || isPaused || safeQuantity <= 0 || tx.isBusy}
                     onClick={handleBuy}
                   >
                     {insufficient
@@ -396,7 +444,7 @@ export function BuyPanel({ property, onPurchased, className }) {
           safeQuantity,
           'part',
           'parts',
-        )} de « ${property.title} » pour ${formatCurrency(totalRaw)}.`}
+        )} de « ${property.title} » pour ${formatEthAmount(totalRaw)}.`}
         pendingTitle="Achat en cours de confirmation"
         pendingMessage="Votre transaction a été envoyée au réseau. Les parts seront créditées dès sa confirmation."
         successTitle="Achat confirmé !"
@@ -404,7 +452,7 @@ export function BuyPanel({ property, onPurchased, className }) {
           hasBought
             ? `${pluralize(lastPurchase.quantity, 'part', 'parts')} de « ${
                 property.title
-              } » pour ${formatCurrency(
+              } » pour ${formatEthAmount(
                 lastPurchase.totalRaw,
               )} ${lastPurchase.quantity > 1 ? 'ont été ajoutées' : 'a été ajoutée'} à votre portefeuille.`
             : undefined

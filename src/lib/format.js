@@ -103,6 +103,31 @@ export function formatCurrency(raw, options = {}) {
   return `${formatTokenAmount(raw, decimals, { maximumFractionDigits, minimumFractionDigits })}${NARROW_NBSP}${symbol}`;
 }
 
+/** Décimales du prix des parts (ETH, 18 décimales). */
+export const ETH_DECIMALS = 18;
+/** Symbole du prix des parts. */
+export const ETH_SYMBOL = 'ETH';
+
+/**
+ * Formate un prix de part exprimé en wei (18 décimales) avec 4 chiffres significatifs.
+ * @param {string|number|bigint} raw
+ * @param {{maximumSignificantDigits?: number, symbol?: string}} [options]
+ * @returns {string} Exemple : « 0,5 ETH » ou « 0,05234 ETH ».
+ */
+export function formatEthAmount(raw, options = {}) {
+  const { maximumSignificantDigits = 4, symbol = ETH_SYMBOL } = options;
+  const value = rawToNumber(raw, ETH_DECIMALS);
+  const text = new Intl.NumberFormat('fr-FR', {
+    maximumSignificantDigits,
+  }).format(value);
+  return `${text}${NARROW_NBSP}${symbol}`;
+}
+
+/** Parse une saisie en ETH (« 0,5 ») vers un montant wei. */
+export function parseEthAmount(input) {
+  return parseTokenAmount(input, ETH_DECIMALS);
+}
+
 /**
  * Convertit une saisie utilisateur (« 1 250,50 ») en montant brut (unité minimale).
  *

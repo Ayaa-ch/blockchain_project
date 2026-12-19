@@ -3,17 +3,14 @@ import { formatPercent } from '../../lib/format.js';
 
 const TONES = {
   emerald: 'bg-gradient-to-r from-brand-emerald-600 to-brand-emerald-400',
+  indigo: 'bg-gradient-to-r from-brand-indigo-600 to-brand-indigo-400',
   gold: 'bg-gradient-to-r from-brand-gold-600 to-brand-gold-300',
   amber: 'bg-gradient-to-r from-brand-warning-600 to-brand-warning-400',
   navy: 'bg-gradient-to-r from-navy-800 to-navy-500',
   danger: 'bg-gradient-to-r from-brand-danger-700 to-brand-danger-500',
 };
 
-const SIZES = {
-  sm: 'h-1.5',
-  md: 'h-2',
-  lg: 'h-3',
-};
+const SIZES = { sm: 'h-1.5', md: 'h-2', lg: 'h-3' };
 
 /**
  * Barre de progression accessible.
@@ -67,7 +64,7 @@ export function ProgressBar({
       {showLabel ? (
         <div className={cn('mt-1.5 flex justify-between text-xs font-medium text-ink-muted', labelClassName)}>
           <span>{label}</span>
-          <span>{formatPercent(clamped, 0)}</span>
+          <span className="amount">{formatPercent(clamped, 0)}</span>
         </div>
       ) : null}
     </div>

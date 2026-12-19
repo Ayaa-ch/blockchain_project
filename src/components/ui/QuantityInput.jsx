@@ -66,7 +66,7 @@ export function QuantityInput({
 
       <div
         className={cn(
-          'flex items-stretch overflow-hidden rounded-xl border border-line bg-raised transition-shadow duration-200 focus-within:border-brand-emerald focus-within:ring-2 focus-within:ring-brand-emerald/25',
+          'flex items-stretch overflow-hidden rounded-2xl border border-line/70 bg-raised shadow-xs transition-shadow duration-200 focus-within:border-brand-emerald focus-within:ring-2 focus-within:ring-brand-emerald/20',
           disabled && 'opacity-60',
         )}
       >
@@ -92,7 +92,7 @@ export function QuantityInput({
           disabled={disabled}
           placeholder="0"
           aria-label={label}
-          className="h-12 w-full min-w-0 flex-1 border-x border-line bg-transparent text-center text-lg font-semibold tabular-nums text-ink placeholder:text-ink-subtle focus:outline-none disabled:cursor-not-allowed"
+          className="h-12 w-full min-w-0 flex-1 border-x border-line bg-transparent text-center text-lg font-bold tabular-nums text-ink placeholder:text-ink-subtle focus:outline-none disabled:cursor-not-allowed"
         />
         <button
           type="button"
@@ -118,7 +118,7 @@ export function QuantityInput({
                 disabled={isDisabled}
                 aria-pressed={isActive}
                 className={cn(
-                  'rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald disabled:cursor-not-allowed disabled:opacity-40',
+                  'rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald disabled:cursor-not-allowed disabled:opacity-40',
                   isActive
                     ? 'border-brand-emerald-500 bg-brand-emerald-50 text-brand-emerald-800 dark:bg-brand-emerald-500/10 dark:text-brand-emerald-300'
                     : 'border-line text-ink-muted hover:border-navy-300 hover:text-ink',

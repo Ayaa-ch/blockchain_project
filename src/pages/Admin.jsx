@@ -11,16 +11,13 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAsync } from '@/hooks/useAsync.js';
-import { useTransaction } from '@/hooks/useTransaction.js';
 import { useWallet } from '@/hooks/useWallet.js';
-import { useToast } from '@/context/ToastContext.jsx';
 import {
-  ERROR_CODES,
   formatCurrency,
   formatDate,
+  formatEthAmount,
   formatNumber,
   formatPercent,
-  getErrorMessage,
   incomeService,
   propertyService,
   ratioPercent,
@@ -34,9 +31,10 @@ import { ErrorState } from '@/components/ui/ErrorState.jsx';
 import { ProgressBar } from '@/components/ui/ProgressBar.jsx';
 import { SafeImage } from '@/components/ui/SafeImage.jsx';
 import { WalletGuard } from '@/components/wallet/WalletGuard.jsx';
+import { ContractPausedBanner } from '@/components/ui/ContractPausedBanner.jsx';
 import { CreatePropertyForm } from '@/components/business/CreatePropertyForm.jsx';
+import { PublishListingModal } from '@/components/business/PublishListingModal.jsx';
 import { DepositIncomeForm } from '@/components/business/DepositIncomeForm.jsx';
-import { TransactionStatusModal } from '@/components/transactions/TransactionStatus.jsx';
 import {
   AccessDeniedIllustration,
   EmptyIncomeIllustration,
@@ -83,10 +81,7 @@ function AccessDenied() {
 /** Contenu de l'administration (wallet connecté et admin). */
 function AdminContent() {
   const wallet = useWallet();
-  const toast = useToast();
-  const [publishOpen, setPublishOpen] = useState(false);
   const [publishTarget, setPublishTarget] = useState(null);
-  const publishTx = useTransaction();
 
   const propertiesAsync = useAsync(() => propertyService.getAdminProperties(), []);
   const distributionsAsync = useAsync(() => incomeService.getAllDistributions(), []);
@@ -98,32 +93,9 @@ function AdminContent() {
     adminProperties.map((property) => [String(property.propertyId), property.title]),
   );
 
-  const handlePublish = async (property) => {
-    if (!property || publishTx.isBusy) return;
+  const handlePublish = (property) => {
+    if (!property) return;
     setPublishTarget(property);
-    setPublishOpen(true);
-    publishTx.reset();
-    const outcome = await publishTx.execute(() =>
-      propertyService.publishProperty(property.propertyId),
-    );
-    if (outcome.ok) {
-      toast.success(
-        'Bien publié',
-        `« ${property.title} » est maintenant visible dans la marketplace.`,
-      );
-      propertiesAsync.refetch();
-    } else if (outcome.error?.code === ERROR_CODES.USER_REJECTED) {
-      toast.info('Publication annulée', getErrorMessage(outcome.error));
-    } else {
-      toast.error('Publication impossible', getErrorMessage(outcome.error));
-    }
-  };
-
-  const closePublish = () => {
-    if (publishTx.isBusy) return;
-    setPublishOpen(false);
-    publishTx.reset();
-    setPublishTarget(null);
   };
 
   const refreshAll = () => {
@@ -154,6 +126,8 @@ function AdminContent() {
           </Button>
         </div>
       </header>
+
+      <ContractPausedBanner className="mt-5" />
 
       <div className="mt-8 grid gap-6 xl:grid-cols-2">
         <Card className="p-5 sm:p-6" aria-label="Créer un bien">
@@ -250,7 +224,7 @@ function AdminContent() {
                   align: 'right',
                   render: (row) => (
                     <span className="whitespace-nowrap font-medium tabular-nums">
-                      {formatCurrency(row.pricePerToken)}
+                      {formatEthAmount(row.pricePerToken)}
                     </span>
                   ),
                 },
@@ -302,7 +276,6 @@ function AdminContent() {
                           variant="accent"
                           leftIcon={Send}
                           onClick={() => handlePublish(row)}
-                          disabled={publishTx.isBusy}
                         >
                           Publier
                         </Button>
@@ -454,29 +427,11 @@ function AdminContent() {
         </div>
       </section>
 
-      <TransactionStatusModal
-        open={publishOpen}
-        onClose={closePublish}
-        busy={publishTx.isBusy}
-        status={publishTx.status}
-        error={publishTx.error}
-        txHash={publishTx.txHash}
-        txHashes={publishTx.txHashes}
-        onRetry={() => publishTarget && handlePublish(publishTarget)}
-        awaitingTitle="Confirmez la publication dans votre wallet"
-        awaitingMessage={
-          publishTarget
-            ? `Le bien « ${publishTarget.title} » sera visible dans la marketplace après confirmation.`
-            : undefined
-        }
-        pendingTitle="Publication en cours"
-        successTitle="Bien publié"
-        successMessage={
-          publishTarget
-            ? `« ${publishTarget.title} » est maintenant visible dans la marketplace.`
-            : undefined
-        }
-        failedTitle="La publication a échoué"
+      <PublishListingModal
+        open={Boolean(publishTarget)}
+        property={publishTarget}
+        onClose={() => setPublishTarget(null)}
+        onPublished={() => propertiesAsync.refetch()}
       />
     </div>
   );

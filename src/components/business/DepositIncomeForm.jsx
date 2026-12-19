@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import env from '@/config/env.js';
 import { explorerTxUrl } from '@/config/env.js';
+import { useWallet } from '@/hooks/useWallet.js';
 import { useTransaction } from '@/hooks/useTransaction.js';
 import { useToast } from '@/context/ToastContext.jsx';
 import {
@@ -41,6 +42,8 @@ const toRawOrNull = (input) => {
  */
 export function DepositIncomeForm({ properties = [], isLoadingProperties = false, onDeposited, className }) {
   const toast = useToast();
+  const wallet = useWallet();
+  const isPaused = Boolean(wallet?.data?.contractPaused);
   const step1Tx = useTransaction();
   const step2Tx = useTransaction();
 
@@ -268,7 +271,7 @@ export function DepositIncomeForm({ properties = [], isLoadingProperties = false
                   leftIcon={Coins}
                   loading={step1Tx.isBusy}
                   loadingText="Autorisation…"
-                  disabled={!parsedRaw || busy}
+                  disabled={!parsedRaw || busy || isPaused}
                   onClick={handleApprove}
                 >
                   {step1Tx.isFailed ? "Réessayer l'autorisation" : 'Autoriser'}
@@ -325,7 +328,7 @@ export function DepositIncomeForm({ properties = [], isLoadingProperties = false
                 leftIcon={Landmark}
                 loading={step2Tx.isBusy}
                 loadingText="Dépôt…"
-                disabled={!approvedEnough || !parsedRaw || busy}
+                disabled={!approvedEnough || !parsedRaw || busy || isPaused}
                 onClick={handleDeposit}
               >
                 Déposer

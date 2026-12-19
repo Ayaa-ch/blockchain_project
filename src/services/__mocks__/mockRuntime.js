@@ -9,6 +9,7 @@
  */
 
 import { ERROR_CODES, Web3Error } from '../errors.js';
+import { formatTokenAmount } from '../../lib/format.js';
 import {
   EXPECTED_NETWORK,
   createInitialMockDb,
@@ -45,6 +46,10 @@ export const MOCK_SCENARIOS = Object.freeze({
     label: 'Réseau lent',
     description: 'Les appels et transactions prennent plusieurs secondes.',
   }),
+  contractPaused: Object.freeze({
+    label: 'Contrat en pause',
+    description: 'Les opérations (achat, vente, dépôt, réclamation) sont suspendues.',
+  }),
 });
 
 const SCENARIO_STORAGE_KEY = 'valorim:mock-scenario';
@@ -72,6 +77,8 @@ function persistScenario(name) {
 let currentScenario = loadScenario();
 /** Base de démonstration unique, mutée par les services mock. */
 const db = createInitialMockDb();
+// Le scénario est persisté en sessionStorage : on réapplique son effet à la base neuve.
+db.paused = currentScenario === 'contractPaused';
 
 /* -------------------------------------------------------------------------- */
 /*  Scénarios                                                                 */
@@ -95,6 +102,7 @@ export function setMockScenario(name) {
   }
   currentScenario = name;
   db.wallet.chainOverride = null;
+  db.paused = name === 'contractPaused';
   if (name === 'walletNotInstalled') {
     db.wallet.connected = false;
   }
@@ -284,6 +292,9 @@ export async function startTransaction() {
   if (!getMockNetwork().isExpected) {
     throw new Web3Error(ERROR_CODES.WRONG_NETWORK);
   }
+  if (db.paused) {
+    throw new Web3Error(ERROR_CODES.CONTRACT_PAUSED);
+  }
   await simulateDelay('wallet');
   if (currentScenario === 'userRejects') {
     throw new Web3Error(ERROR_CODES.USER_REJECTED);
@@ -301,12 +312,16 @@ export async function waitForMining() {
 
 /** Convertit les montants internes d'un bien en objet public (Property). */
 export function toPublicProperty(property) {
+  const db = getMockDb();
+  const viewer = db.wallet.connected ? db.wallet.address : null;
   const total = BigInt(property.totalTokens);
-  const sold = BigInt(property.soldTokens);
-  const available = total - sold;
+  const activeListings = getActiveListings(property);
+  const available = activeListings.reduce((sum, listing) => sum + BigInt(listing.quantity), 0n);
+  const sold = total > available ? total - available : 0n;
+  const cheapestPrice = activeListings[0]?.pricePerShareWei ?? '0';
   return {
     propertyId: property.propertyId,
-    title: property.title,
+    title: property.name,
     location: property.location,
     metadataURI: property.metadataURI,
     imageUrl: property.imageUrl,
@@ -314,15 +329,48 @@ export function toPublicProperty(property) {
     description: property.description,
     totalTokens: total.toString(),
     soldTokens: sold.toString(),
-    availableTokens: (available > 0n ? available : 0n).toString(),
-    pricePerToken: property.pricePerToken,
-    isPublished: Boolean(property.isPublished),
+    availableTokens: available.toString(),
+    pricePerToken: String(cheapestPrice),
+    priceCurrency: 'ETH',
+    isPublished: activeListings.length > 0,
     expectedYieldPercent:
       property.expectedYieldPercent === null || property.expectedYieldPercent === undefined
         ? null
         : Number(property.expectedYieldPercent),
     propertyType: property.propertyType,
     createdAt: property.createdAt,
+    listings: activeListings.map((listing) => toPublicListing(listing, viewer)),
+  };
+}
+
+/** Compare deux annonces par prix croissant (puis par id). */
+export function compareListingPrice(a, b) {
+  const priceA = BigInt(a.pricePerShareWei ?? '0');
+  const priceB = BigInt(b.pricePerShareWei ?? '0');
+  if (priceA === priceB) return Number(a.listingId) - Number(b.listingId);
+  return priceA < priceB ? -1 : 1;
+}
+
+/** Annonces actives (quantité > 0) d'un bien, triées par prix croissant. */
+export function getActiveListings(property) {
+  return [...(property?.listings ?? [])]
+    .filter((listing) => BigInt(listing.quantity ?? '0') > 0n)
+    .sort(compareListingPrice);
+}
+
+/** Convertit une annonce interne en objet public (Listing). */
+export function toPublicListing(listing, viewerAddress = null) {
+  const viewer = viewerAddress ? String(viewerAddress).toLowerCase() : null;
+  return {
+    listingId: String(listing.listingId),
+    seller: listing.seller,
+    propertyId: String(listing.propertyId),
+    quantity: String(listing.quantity),
+    pricePerShareWei: String(listing.pricePerShareWei),
+    pricePerShareEth: formatTokenAmount(listing.pricePerShareWei, 18, {
+      maximumFractionDigits: 18,
+    }),
+    isMine: Boolean(viewer && listing.seller === viewer),
   };
 }
 

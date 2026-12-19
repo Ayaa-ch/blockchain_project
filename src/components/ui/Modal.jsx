@@ -102,7 +102,7 @@ export function Modal({
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center sm:p-6">
       <div
-        className="absolute inset-0 animate-fade-in bg-navy-950/70 backdrop-blur-sm"
+        className="absolute inset-0 animate-fade-in bg-navy-950/60 backdrop-blur-md"
         aria-hidden="true"
         onClick={() => {
           if (closeOnBackdrop) onCloseRef.current?.();
@@ -116,7 +116,7 @@ export function Modal({
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(
-          'relative z-10 flex max-h-[92vh] w-full animate-fade-in-scale flex-col overflow-hidden rounded-t-2xl border border-line bg-raised shadow-float focus:outline-none sm:rounded-2xl',
+          'relative z-10 flex max-h-[92vh] w-full animate-fade-in-scale flex-col overflow-hidden rounded-t-3xl border border-line/70 bg-raised shadow-float focus:outline-none sm:rounded-3xl',
           SIZES[size] || SIZES.md,
           panelClassName,
         )}
@@ -130,7 +130,7 @@ export function Modal({
           >
             <div className="min-w-0">
               {title ? (
-                <h2 id={titleId} className="font-display text-xl font-semibold leading-tight text-ink">
+                <h2 id={titleId} className="font-display text-xl font-bold leading-tight tracking-tight text-ink">
                   {title}
                 </h2>
               ) : null}
@@ -158,7 +158,7 @@ export function Modal({
         </div>
 
         {footer ? (
-          <div className="flex flex-col-reverse gap-2 border-t border-line bg-subtle/50 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+          <div className="flex flex-col-reverse gap-2 border-t border-line/70 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
             {footer}
           </div>
         ) : null}

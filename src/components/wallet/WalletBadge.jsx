@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
+  Coins,
   Copy,
   ExternalLink,
   LogOut,
@@ -10,22 +11,31 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { explorerAddressUrl } from '@/config/env.js';
+import env from '@/config/env.js';
 import { useWallet } from '@/hooks/useWallet.js';
 import { useToast } from '@/context/ToastContext.jsx';
-import { formatCurrency, shortenAddress } from '@/services';
+import {
+  formatCurrency,
+  getErrorMessage,
+  parseTokenAmount,
+  shortenAddress,
+  walletService,
+} from '@/services';
 import { cn } from '@/lib/cn.js';
 import { Button } from '@/components/ui/Button.jsx';
 import { Badge } from '@/components/ui/Badge.jsx';
 
 /**
  * Pastille du wallet connecté : adresse raccourcie, solde, réseau et menu
- * copier / explorer / déconnecter. `inline` affiche la version statique (menu mobile).
+ * copier / explorer / obtenir des MRI de test / déconnecter.
+ * `inline` affiche la version statique (menu mobile).
  */
 export function WalletBadge({ inline = false, className }) {
-  const { data, disconnect } = useWallet();
+  const { data, disconnect, refreshBalance } = useWallet();
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [minting, setMinting] = useState(false);
   const containerRef = useRef(null);
 
   useEffect(() => {
@@ -59,6 +69,20 @@ export function WalletBadge({ inline = false, className }) {
       toast.success('Adresse copiée', 'Vous pouvez la coller dans votre wallet.');
     } catch {
       toast.error('Copie impossible', 'Sélectionnez l’adresse manuellement.');
+    }
+  };
+
+  const mintTestTokens = async () => {
+    if (minting) return;
+    setMinting(true);
+    try {
+      await walletService.mintTestTokens(parseTokenAmount('1000', env.paymentTokenDecimals));
+      await refreshBalance?.();
+      toast.success('MRI de test reçus', '1 000 MRI ont été ajoutés à votre wallet de démonstration.');
+    } catch (error) {
+      toast.error('Création impossible', getErrorMessage(error));
+    } finally {
+      setMinting(false);
     }
   };
 
@@ -104,6 +128,18 @@ export function WalletBadge({ inline = false, className }) {
             Quitter
           </Button>
         </div>
+        <Button
+          variant="secondary"
+          size="xs"
+          fullWidth
+          leftIcon={Coins}
+          loading={minting}
+          loadingText="Création…"
+          onClick={mintTestTokens}
+          className="mt-2"
+        >
+          Obtenir des MRI de test
+        </Button>
       </div>
     );
   }
@@ -175,6 +211,16 @@ export function WalletBadge({ inline = false, className }) {
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
               Voir sur l'explorateur
             </a>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={mintTestTokens}
+              disabled={minting}
+              className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-ink-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald disabled:opacity-50"
+            >
+              <Coins className="h-4 w-4" aria-hidden="true" />
+              {minting ? 'Création des MRI…' : 'Obtenir des MRI de test'}
+            </button>
             <button
               type="button"
               role="menuitem"

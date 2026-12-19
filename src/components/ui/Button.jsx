@@ -4,21 +4,21 @@ import { Loader2 } from 'lucide-react';
 import { cn } from '../../lib/cn.js';
 
 const BASE =
-  'inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold transition-all duration-200 ease-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-55 disabled:active:scale-100 active:scale-[0.98]';
+  'inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold transition-all duration-200 ease-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 active:scale-[0.98]';
 
 const VARIANTS = {
   primary:
-    'bg-brand-navy text-white shadow-soft hover:bg-navy-800 hover:shadow-card dark:bg-brand-emerald-500 dark:text-navy-950 dark:hover:bg-brand-emerald-400',
+    'bg-gradient-to-br from-brand-emerald-500 to-brand-emerald-700 text-white shadow-glow hover:from-brand-emerald-400 hover:to-brand-emerald-600 hover:shadow-[0_18px_40px_-14px_rgba(16,185,129,0.55)] dark:from-brand-emerald-400 dark:to-brand-emerald-500 dark:text-navy-950 dark:hover:from-brand-emerald-300 dark:hover:to-brand-emerald-400',
   accent:
-    'bg-brand-emerald-700 text-white shadow-soft hover:bg-brand-emerald-800 hover:shadow-card dark:bg-brand-emerald-400 dark:text-navy-950 dark:hover:bg-brand-emerald-300',
+    'bg-brand-navy text-white shadow-soft hover:bg-navy-800 hover:shadow-card dark:bg-brand-indigo-500 dark:text-white dark:hover:bg-brand-indigo-400',
   gold:
     'bg-brand-gold-500 text-navy-950 shadow-soft hover:bg-brand-gold-400 hover:shadow-gold-glow',
   secondary:
-    'border border-line bg-raised text-ink shadow-soft hover:border-navy-300 hover:bg-subtle dark:hover:border-navy-400',
+    'border border-line bg-raised text-ink shadow-xs hover:border-navy-200 hover:bg-subtle hover:shadow-soft dark:hover:border-navy-500',
   ghost: 'text-ink-muted hover:bg-subtle hover:text-ink',
   danger: 'bg-brand-danger-600 text-white shadow-soft hover:bg-brand-danger-700',
   'outline-light':
-    'border border-white/30 bg-white/5 text-white backdrop-blur-sm hover:border-white/60 hover:bg-white/15',
+    'border border-white/25 bg-white/5 text-white backdrop-blur-sm hover:border-white/50 hover:bg-white/15',
   link: 'h-auto rounded-md px-0 text-brand-emerald-700 underline-offset-4 hover:underline dark:text-brand-emerald-300',
 };
 

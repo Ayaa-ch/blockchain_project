@@ -64,6 +64,18 @@ export const walletService = {
   async getPaymentTokenBalance() {
     return notImplemented(`walletService.getPaymentTokenBalance (${CONTRACT_NAMES.token.balanceOf})`);
   },
+
+  async getNativeBalance() {
+    return notImplemented('walletService.getNativeBalance (provider.getBalance)');
+  },
+
+  async getContractStatus() {
+    return notImplemented(`walletService.getContractStatus (${CONTRACT_NAMES.property.paused})`);
+  },
+
+  async mintTestTokens() {
+    return notImplemented(`walletService.mintTestTokens (${CONTRACT_NAMES.token.mint})`);
+  },
 };
 
 export default walletService;

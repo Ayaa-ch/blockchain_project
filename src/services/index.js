@@ -78,11 +78,13 @@ export {
 export {
   formatTokenAmount,
   formatCurrency,
+  formatEthAmount,
   formatPercent,
   formatNumber,
   formatDate,
   formatShortDate,
   parseTokenAmount,
+  parseEthAmount,
   rawToNumber,
   shortenAddress,
   shortenHash,
@@ -90,21 +92,34 @@ export {
   multiplyRaw,
   addRaw,
   pluralize,
+  ETH_DECIMALS,
+  ETH_SYMBOL,
 } from '../lib/format.js';
 
 /** Types JSDoc partagés (documentation uniquement) :
+ * @typedef {object} Listing
+ * @property {string} listingId
+ * @property {string} seller - adresse du vendeur
+ * @property {string} propertyId
+ * @property {string} quantity - nombre de parts en vente (uint256)
+ * @property {string} pricePerShareWei - prix en ETH (18 décimales)
+ * @property {string} pricePerShareEth - prix ETH décimal lisible
+ * @property {boolean} isMine - true si l'annonce appartient au wallet connecté
+ *
  * @typedef {object} Property
  * @property {string} propertyId
- * @property {string} title
+ * @property {string} title - nom du bien (name du contrat)
  * @property {string} location
  * @property {string} metadataURI
  * @property {string} imageUrl
  * @property {string} [description]
- * @property {string} totalTokens
- * @property {string} soldTokens
- * @property {string} availableTokens
- * @property {string} pricePerToken - montant brut (unité minimale, 18 décimales)
- * @property {boolean} isPublished
+ * @property {string} totalTokens - offre totale
+ * @property {string} soldTokens - totalTokens - availableTokens
+ * @property {string} availableTokens - somme des quantités des annonces actives
+ * @property {string} pricePerToken - prix de l'annonce active la moins chère (wei ETH)
+ * @property {'ETH'} priceCurrency
+ * @property {Listing[]} listings - annonces actives triées par prix
+ * @property {boolean} isPublished - au moins une annonce active
  * @property {number|null} [expectedYieldPercent] - affichage uniquement
  * @property {string} [propertyType]
  * @property {string[]} [gallery] - extension d'affichage : cover + 3 images de galerie

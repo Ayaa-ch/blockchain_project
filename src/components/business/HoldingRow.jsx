@@ -7,7 +7,7 @@ import { SafeImage } from '@/components/ui/SafeImage.jsx';
 import { Skeleton } from '@/components/ui/Skeleton.jsx';
 import { ClaimIncomeButton } from '@/components/business/ClaimIncomeButton.jsx';
 import { cn } from '@/lib/cn.js';
-import { formatCurrency, formatNumber, formatPercent, multiplyRaw } from '@/services/index.js';
+import { formatCurrency, formatEthAmount, formatNumber, formatPercent, multiplyRaw } from '@/services/index.js';
 
 /** Conversion tolérante d'un montant brut en BigInt. */
 function toBigInt(value) {
@@ -79,6 +79,7 @@ export function HoldingRow({
   claimableRaw = '0',
   pendingCount = 0,
   onClaimed,
+  onSell,
   className,
 }) {
   const values = computeHolding(holding, claimableRaw);
@@ -117,7 +118,7 @@ export function HoldingRow({
         />
       </td>
       <td className="px-4 py-3.5 text-right">
-        <span className="font-semibold tabular-nums text-ink">{formatCurrency(valueRaw)}</span>
+        <span className="font-semibold tabular-nums text-ink">{formatEthAmount(valueRaw)}</span>
       </td>
       <td className="px-4 py-3.5 text-right">
         {hasClaimable ? (
@@ -144,6 +145,11 @@ export function HoldingRow({
               size="xs"
             />
           ) : null}
+          {onSell ? (
+            <Button variant="secondary" size="xs" onClick={() => onSell(holding)}>
+              Revendre
+            </Button>
+          ) : null}
           <Button to={href} variant="ghost" size="xs" rightIcon={ArrowUpRight}>
             Voir
           </Button>
@@ -169,6 +175,7 @@ export function HoldingCard({
   claimableRaw = '0',
   pendingCount = 0,
   onClaimed,
+  onSell,
   className,
 }) {
   const values = computeHolding(holding, claimableRaw);
@@ -235,7 +242,7 @@ export function HoldingCard({
             Valeur
           </dt>
           <dd className="mt-0.5 text-sm font-semibold tabular-nums text-ink">
-            {formatCurrency(valueRaw)}
+            {formatEthAmount(valueRaw)}
           </dd>
         </div>
         <div>
@@ -268,6 +275,11 @@ export function HoldingCard({
             size="sm"
             fullWidth
           />
+        ) : null}
+        {onSell ? (
+          <Button variant="secondary" size="sm" fullWidth onClick={() => onSell(holding)}>
+            Revendre
+          </Button>
         ) : null}
         <Button to={href} variant="secondary" size="sm" fullWidth rightIcon={ArrowUpRight}>
           Voir le bien

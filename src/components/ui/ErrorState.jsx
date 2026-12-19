@@ -6,7 +6,7 @@ import { Button } from './Button.jsx';
 
 /**
  * État d'erreur avec bouton « Réessayer ».
- * `error` peut être une Web3Error, une Error ou une chaîne ; `message` permet de surcharger le texte.
+ * `error` peut être une Web3Error, une Error ou une chaîne ; `message` surcharge le texte.
  */
 export function ErrorState({
   title = 'Une erreur est survenue',
@@ -35,7 +35,7 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        'flex flex-col items-center justify-center rounded-2xl border border-brand-danger-200 bg-brand-danger-50/60 px-6 text-center dark:border-brand-danger-500/25 dark:bg-brand-danger-500/5',
+        'flex flex-col items-center justify-center rounded-3xl border border-brand-danger-200/60 bg-brand-danger-50/50 px-6 text-center dark:border-brand-danger-500/20 dark:bg-brand-danger-500/5',
         compact ? 'py-6' : 'py-10 sm:py-12',
         className,
       )}
@@ -43,7 +43,7 @@ export function ErrorState({
       <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-danger-100 text-brand-danger-600 dark:bg-brand-danger-500/15 dark:text-brand-danger-300">
         <AlertTriangle className="h-6 w-6" aria-hidden="true" />
       </span>
-      <h3 className={cn('mt-4 font-display font-semibold text-ink', compact ? 'text-lg' : 'text-xl')}>
+      <h3 className={cn('mt-4 font-display font-bold text-ink', compact ? 'text-lg' : 'text-xl')}>
         {title}
       </h3>
       {description ? (

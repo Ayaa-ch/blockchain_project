@@ -1,14 +1,10 @@
 import { cn } from '../../lib/cn.js';
 import { Skeleton } from './Skeleton.jsx';
 
-const ALIGN = {
-  left: 'text-left',
-  center: 'text-center',
-  right: 'text-right',
-};
+const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' };
 
 /**
- * Tableau de données accessible, responsive (défilement horizontal) et doté d'un squelette de chargement.
+ * Tableau de données accessible, responsive (défilement horizontal) avec squelette de chargement.
  *
  * @param {{
  *   columns: Array<{key: string, header: React.ReactNode, render?: (row: any, index: number) => React.ReactNode, align?: 'left'|'center'|'right', className?: string, headerClassName?: string}>,
@@ -36,12 +32,12 @@ export function DataTable({
   const safeRows = Array.isArray(rows) ? rows : [];
 
   return (
-    <div className={cn('overflow-hidden rounded-xl border border-line bg-raised', className)}>
+    <div className={cn('overflow-hidden rounded-3xl border border-line/60 bg-raised shadow-soft', className)}>
       <div className="overflow-x-auto">
         <table className={cn('w-full border-collapse text-sm', minWidth)}>
           {caption ? <caption className="sr-only">{caption}</caption> : null}
           <thead>
-            <tr className="bg-subtle/70">
+            <tr className="bg-subtle/60">
               {columns.map((column) => (
                 <th
                   key={column.key}
@@ -60,7 +56,7 @@ export function DataTable({
           <tbody>
             {isLoading
               ? Array.from({ length: skeletonRows }).map((_, rowIndex) => (
-                  <tr key={`skeleton-${rowIndex}`} className="border-t border-line">
+                  <tr key={`skeleton-${rowIndex}`} className="border-t border-line/60">
                     {columns.map((column, columnIndex) => (
                       <td key={column.key} className="px-4 py-3.5">
                         <Skeleton
@@ -88,7 +84,7 @@ export function DataTable({
               ? safeRows.map((row, index) => (
                   <tr
                     key={rowKey(row, index)}
-                    className="border-t border-line transition-colors duration-150 hover:bg-subtle/50"
+                    className="border-t border-line/60 transition-colors duration-150 hover:bg-subtle/40"
                   >
                     {columns.map((column) => (
                       <td
