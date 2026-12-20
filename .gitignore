@@ -23,3 +23,10 @@ pnpm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Archives et extraction temporaire des contrats
+contracts-zips/
+.tmp-contracts/
+
+RealEstateProject-khouloud.zip
+rental-distribution.zip

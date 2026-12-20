@@ -1,29 +1,37 @@
 /**
- * SERVICE RÉEL — incomeService (SQUELETTE À IMPLÉMENTER par le membre 4)
+ * SERVICE RÉEL — incomeService (SQUELETTE À IMPLÉMENTER)
  *
  * Utilisé quand VITE_USE_MOCKS=false. Chaque méthode lève CONTRACT_UNAVAILABLE
- * tant qu'elle n'est pas branchée sur RentalIncomeDistributor.
+ * tant qu'elle n'est pas branchée sur RentalIncomeDistributor (Ethers v6, importé
+ * uniquement dans src/services).
  *
- * Table de correspondance (noms exacts dans CONTRACT_NAMES.income) :
+ * Adresses : VITE_DISTRIBUTOR_ADDRESS, VITE_PAYMENT_TOKEN_ADDRESS.
+ *
+ * Correspondance façade → contrats vérifiés :
  *   getClaimableIncome(propertyId, account)
  *       → getTotalPendingDividends(propertyId, investor)
  *   getDistributionHistory(propertyId, account?)
- *       → getPropertyDistributions(propertyId) puis getDistribution(distributionId) pour chaque id,
- *         puis hasClaimed(distributionId, investor) et getPendingDividend(propertyId, distributionId, investor)
- *       → sans compte : renvoyer l'historique global (myPending = "0", hasClaimed = false)
- *       → champs optionnels utiles à l'UI : myClaimed, claimedAt, claimTxHash, txHash
- *         (déduits des événements DividendClaimed / RentalIncomeDeposited)
+ *       → getPropertyDistributions(propertyId) puis getDistribution(distributionId),
+ *         hasClaimed(distributionId, investor) et
+ *         getPendingDividend(propertyId, distributionId, investor)
+ *       → Distribution = { propertyId, totalAmount, totalEligible, snapshotBlock,
+ *                           timestamp, totalClaimed }
+ *       → champs d'affichage optionnels déduits des événements : myClaimed, claimedAt,
+ *         claimTxHash (DividendClaimed), txHash (RentalIncomeDeposited)
  *   claimIncome(propertyId, {onProgress, onSubmitted})
- *       → pour chaque distribution avec dividende en attente > 0 : claimDividend(propertyId, distributionId)
- *         (UNE transaction par distribution), puis onProgress({ done, total })
- *       → onSubmitted est une extension optionnelle : appeler onSubmitted(txHash) à chaque envoi
- *       → si une transaction échoue en cours de route, joindre `error.partial = { claimedRaw, txHashes, done, total }`
- *   approvePaymentToken(amount, {onSubmitted})   [admin, étape 1]
- *       → approve(token, distributor, amount) — attendre le receipt avant de résoudre
- *   depositRentalIncome(propertyId, amount, {onSubmitted}) [admin, étape 2, non payable, DEPOSITOR_ROLE]
- *       → depositRentalIncome(propertyId, amount) → { distributionId, txHash }
- *   getAllDistributions() [extension admin]
- *       → agréger les événements RentalIncomeDeposited (ou indexer les distributions)
+ *       → claimDividend(propertyId, distributionId) : UNE transaction par distribution
+ *         dont le dividende en attente > 0, puis onProgress({ done, total })
+ *       → en cas d'échec en cours de route : error.partial = { claimedRaw, txHashes, done, total }
+ *   approvePaymentToken(amount, {onSubmitted})    [admin, étape 1]
+ *       → MockERC20.approve(distributorAddress, amount), attendre le receipt
+ *   depositRentalIncome(propertyId, amount, {onSubmitted}) [admin, étape 2]
+ *       → depositRentalIncome(propertyId, amount) (DEPOSITOR_ROLE, whenNotPaused)
+ *         → distributionId (événement RentalIncomeDeposited)
+ *   getAllDistributions()  [extension admin]
+ *       → distributionCount() + getDistribution(id), ou indexation des événements
+ *
+ * Rappels : claimDividend et depositRentalIncome sont bloqués si le distributeur
+ * est en pause (paused()). Le token de revenus est MockERC20 (symbole MRI, 18 décimales).
  */
 
 import { CONTRACT_NAMES } from './contractNames.js';

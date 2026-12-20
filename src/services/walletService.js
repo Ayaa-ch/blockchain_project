@@ -1,20 +1,26 @@
 /**
- * SERVICE RÉEL — walletService (SQUELETTE À IMPLÉMENTER par le membre 4)
+ * SERVICE RÉEL — walletService (SQUELETTE À IMPLÉMENTER)
  *
- * Ce fichier est utilisé quand VITE_USE_MOCKS=false.
- * Toutes les fonctions de la façade existent pour que l'application compile,
- * mais elles lèvent CONTRACT_UNAVAILABLE tant qu'elles ne sont pas branchées.
+ * Utilisé quand VITE_USE_MOCKS=false. Les fonctions lèvent CONTRACT_UNAVAILABLE
+ * tant qu'elles ne sont pas branchées (Ethers v6, importé uniquement ici).
  *
- * Pistes d'implémentation (EIP-1193 / MetaMask) :
- *   isWalletAvailable()        → typeof window !== 'undefined' && Boolean(window.ethereum)
- *   connectWallet()            → window.ethereum.request({ method: 'eth_requestAccounts' }) + eth_chainId
- *   getConnectedAddress()      → compte autorisé courant (mis en cache via accountsChanged)
- *   disconnectWallet()         → effacer le cache local (MetaMask ne coupe pas la permission)
+ * Adresses : VITE_REAL_ESTATE_TOKEN_ADDRESS, VITE_DISTRIBUTOR_ADDRESS,
+ *            VITE_PAYMENT_TOKEN_ADDRESS, VITE_RPC_URL.
+ *
+ * Correspondance façade → contrats vérifiés :
+ *   isWalletAvailable()        → window.ethereum (EIP-1193)
+ *   connectWallet()            → eth_requestAccounts + eth_chainId
+ *   getConnectedAddress()      → eth_accounts
+ *   disconnectWallet()         → cache local (MetaMask ne révoque pas la permission)
  *   getNetwork()               → eth_chainId comparé à VITE_CHAIN_ID → { chainId, name, isExpected }
- *   switchToExpectedNetwork()  → wallet_switchEthereumChain (ajouter la chaîne si 4902)
- *   subscribeToWalletEvents()  → window.ethereum.on('accountsChanged' | 'chainChanged'), retirer avec removeListener
- *   isAdmin(address)           → lecture du contrat de rôles (CONTRACT_NAMES.access.isAdmin)
- *   getPaymentTokenBalance()   → lecture ERC-20 (CONTRACT_NAMES.token.balanceOf) — extension de façade
+ *   switchToExpectedNetwork()  → wallet_switchEthereumChain (ajouter la chaîne si erreur 4902)
+ *   subscribeToWalletEvents()  → provider.on('accountsChanged' | 'chainChanged')
+ *   isAdmin(address)           → RealEstateToken.owner() === address
+ *                                OU RentalIncomeDistributor.hasRole(DEPOSITOR_ROLE, address)
+ *   getPaymentTokenBalance(a)  → MockERC20.balanceOf(a)                  [extension de façade]
+ *   getNativeBalance(a)        → provider.getBalance(a)                  [extension de façade]
+ *   getContractStatus()        → RentalIncomeDistributor.paused()         [extension de façade]
+ *   mintTestTokens(amount)     → MockERC20.mint(account, amount)         [extension démo]
  */
 
 import { CONTRACT_NAMES } from './contractNames.js';

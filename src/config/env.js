@@ -15,6 +15,20 @@ const toNumber = (value, fallback) => {
 
 const trimTrailingSlash = (value) => String(value || '').replace(/\/+$/, '');
 
+/** Entier >= 0 (contrairement à toNumber qui refuse 0) : utile pour un bloc de déploiement. */
+const toNonNegativeInteger = (value, fallback = 0) => {
+  if (value === undefined || value === null || value === '') return fallback;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
+};
+
+/** Chaîne terminée par un slash (URL de passerelle IPFS). */
+const withTrailingSlash = (value) => {
+  const text = String(value || '').trim();
+  if (!text) return text;
+  return text.endsWith('/') ? text : `${text}/`;
+};
+
 export const env = Object.freeze({
   useMocks: toBoolean(import.meta.env.VITE_USE_MOCKS, true),
   chainId: toNumber(import.meta.env.VITE_CHAIN_ID, 11155111),
@@ -26,6 +40,11 @@ export const env = Object.freeze({
   marketplaceAddress: String(import.meta.env.VITE_MARKETPLACE_ADDRESS || '').trim(),
   distributorAddress: String(import.meta.env.VITE_DISTRIBUTOR_ADDRESS || '').trim(),
   paymentTokenAddress: String(import.meta.env.VITE_PAYMENT_TOKEN_ADDRESS || '').trim(),
+  rpcUrl: String(import.meta.env.VITE_RPC_URL || 'http://127.0.0.1:8545').trim(),
+  deploymentBlock: toNonNegativeInteger(import.meta.env.VITE_DEPLOYMENT_BLOCK, 0),
+  ipfsGatewayUrl: withTrailingSlash(
+    import.meta.env.VITE_IPFS_GATEWAY_URL || 'https://gateway.pinata.cloud/ipfs/',
+  ),
   appName: 'Valorim',
   appTagline: "L'immobilier fractionné, en toute confiance.",
   walletInstallUrl: 'https://metamask.io/download/',

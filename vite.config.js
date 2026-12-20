@@ -13,6 +13,10 @@ export default defineConfig({
   server: {
     port: 5173,
     open: false,
+    watch: {
+      // Dossiers de contrats temporaires verrouillés par d'autres processus : ne pas les surveiller.
+      ignored: ['**/.git/**', '**/.tmp-contracts/**', '**/RealEstateProject_khouloud/**', '**/node_modules/**', '**/dist/**'],
+    },
   },
   preview: {
     port: 4173,

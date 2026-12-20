@@ -1,32 +1,43 @@
 /**
- * SERVICE RÉEL — propertyService (SQUELETTE À IMPLÉMENTER par le membre 4)
+ * SERVICE RÉEL — propertyService (SQUELETTE À IMPLÉMENTER)
  *
  * Utilisé quand VITE_USE_MOCKS=false. Chaque méthode lève CONTRACT_UNAVAILABLE
- * tant qu'elle n'est pas branchée sur les contrats RealEstateToken + Marketplace.
+ * tant qu'elle n'est pas branchée sur RealEstateToken + Marketplace (Ethers v6,
+ * importé uniquement dans src/services).
  *
  * Adresses : VITE_REAL_ESTATE_TOKEN_ADDRESS, VITE_MARKETPLACE_ADDRESS.
  *
- * Table de correspondance (noms exacts dans CONTRACT_NAMES.property / marketplace) :
- *   getListedProperties()                        → getProperty(id) pour chaque bien ayant une annonce
- *   getProperty(propertyId)                      → getProperty(propertyId)
- *   getAvailableTokens(propertyId)               → somme des quantités des annonces actives
- *   getListings(propertyId)                      → getListings(propertyId)
- *   buyTokens(propertyId, amount, {onSubmitted}) → buyShares(listingId, quantity) { value: prix × quantité }
+ * Correspondance façade → contrats vérifiés :
+ *   getListedProperties()               → getPropertyCount() + getProperty(i), puis
+ *                                         getActiveListingIds()/getListing(id) : garder les
+ *                                         biens ayant au moins une annonce active
+ *   getProperty(propertyId)             → RealEstateToken.getProperty(id)
+ *                                         → { propertyId, name, location, metadataURI, exists }
+ *   getAvailableTokens(propertyId)      → somme des quantities des annonces actives du bien
+ *   getListings(propertyId)             → getActiveListingIds() puis getListing(id), filtrer par
+ *                                         propertyId → { listingId, seller, propertyId,
+ *                                         quantity, pricePerShare, active }
+ *   buyTokens(propertyId, amount, opts) → choisir l'annonce active la moins chère du bien, puis
+ *                                         Marketplace.buyShares(listingId, amount)
+ *                                         avec value = pricePerShare × amount (montant EXACT)
  *   sellShares({propertyId, quantity, pricePerShareEth}, {onStep})
- *                                                → setApprovalForAll(marketplace, true) puis createListing(...)
- *   cancelListing(listingId)                     → cancelListing(listingId)
- *   getTokenBalance(propertyId, account)         → getTokenBalance(propertyId, account)
- *   getPortfolio(account)                        → getPortfolio(account)
- *   getAdminProperties()                         → getAllProperties()   [extension admin]
- *   createProperty(input)                        → createProperty(name, location, metadataURI, totalSupply, initialHolder) [admin]
- *   publishProperty(propertyId, input, {onStep}) → setApprovalForAll puis createListing(...) [admin, 2 étapes]
+ *                                       → étape 1 : RealEstateToken.setApprovalForAll(marketplace, true)
+ *                                         étape 2 : Marketplace.createListing(propertyId, quantity, priceWei)
+ *   cancelListing(listingId)            → Marketplace.cancelListing(listingId)
+ *   getTokenBalance(propertyId, account)→ RealEstateToken.balanceOf(account, propertyId)
+ *   getPortfolio(account)               → pour chaque bien : balanceOf(account, propertyId)
+ *   getAdminProperties()                → getPropertyCount() + getProperty(i)  [extension admin]
+ *   createProperty(input)               → RealEstateToken.createProperty(name, location, metadataURI,
+ *                                         initialSupply, initialHolder) (onlyOwner, retourne propertyId)
+ *   publishProperty(propertyId, input, {onStep})
+ *                                       → setApprovalForAll puis createListing  [admin, 2 étapes]
  *
  * Rappels :
- *   - le prix des parts est en ETH (18 décimales), les revenus en MRI ;
- *   - tous les montants uint256 sont des chaînes en unité minimale ;
+ *   - les prix de parts sont en ETH (18 décimales), les revenus en MRI ;
+ *   - balanceOf est dans l'ordre ERC-1155 : (account, id) ;
  *   - `amount` de buyTokens est un nombre entier de parts ;
- *   - appeler `onSubmitted(txHash)` dès que la transaction est signée/envoyée, puis attendre le receipt ;
- *   - `onStep({ step: 1|2, status })` pour les parcours en deux signatures.
+ *   - appeler onSubmitted(txHash) dès l'envoi, puis attendre le receipt ;
+ *   - onStep({ step: 1|2, status }) pour les parcours en deux signatures.
  */
 
 import { CONTRACT_NAMES } from './contractNames.js';
