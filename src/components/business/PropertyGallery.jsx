@@ -98,9 +98,6 @@ export function PropertyGallery({ images, title, className }) {
             <GalleryArrow direction="next" onClick={() => goTo(current + 1)} />
           </>
         ) : null}
-        <span className="absolute bottom-3 right-3 rounded-full bg-navy-950/70 px-2.5 py-1 text-xs font-semibold tabular-nums text-white backdrop-blur-sm">
-          {current + 1} / {count}
-        </span>
       </div>
 
       {count > 1 ? (

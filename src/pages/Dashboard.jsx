@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import {
   ArrowRight,
   Building2,
+  CheckCircle2,
   HandCoins,
   RefreshCw,
   TrendingUp,
@@ -97,6 +98,22 @@ function DashboardContent() {
   const monthly = useMemo(() => buildMonthlyByProperty(distributions), [distributions]);
   const heatmap = useMemo(() => buildDistributionHeatmap(distributions), [distributions]);
   const yields = useMemo(() => buildYieldComparison(holdings), [holdings]);
+  const claimedRate = useMemo(() => {
+    const totals = (Array.isArray(distributions) ? distributions : []).reduce(
+      (acc, distribution) => {
+        try {
+          acc.distributed += BigInt(distribution?.totalAmount ?? '0');
+          acc.claimed += BigInt(distribution?.totalClaimed ?? '0');
+        } catch {
+          /* montant inattendu : ignoré */
+        }
+        return acc;
+      },
+      { distributed: 0n, claimed: 0n },
+    );
+    if (totals.distributed <= 0n) return 0;
+    return Number((totals.claimed * 10000n) / totals.distributed) / 100;
+  }, [distributions]);
   const income30d = useMemo(() => sumClaimedSince(distributions, 30), [distributions]);
 
   const refetchAll = async () => {
@@ -197,6 +214,18 @@ function DashboardContent() {
               spark={yields.map((row) => row.value)}
               trend={{ label: `${holdings.length} positions`, tone: 'neutral' }}
               loading={portfolio.isLoading}
+            />
+            <StatCard
+              label="Taux de loyers réclamés"
+              value={formatPercent(claimedRate, 1)}
+              icon={CheckCircle2}
+              accent="emerald"
+              hint="Part des revenus distribués déjà réclamés"
+              trend={{
+                label: `${formatNumber((distributions || []).length)} distributions`,
+                tone: 'neutral',
+              }}
+              loading={analyticsLoading}
             />
             <StatCard
               label="Biens en portefeuille"

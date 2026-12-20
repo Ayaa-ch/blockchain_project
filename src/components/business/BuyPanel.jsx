@@ -5,13 +5,12 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
-  Info,
   Loader2,
+  Minus,
+  Plus,
   ShieldCheck,
   ShoppingCart,
-  TrendingUp,
 } from 'lucide-react';
-import env from '@/config/env.js';
 import { useWallet } from '@/hooks/useWallet.js';
 import { useTransaction } from '@/hooks/useTransaction.js';
 import { useToast } from '@/context/ToastContext.jsx';
@@ -19,7 +18,6 @@ import {
   ERROR_CODES,
   formatEthAmount,
   formatNumber,
-  formatPercent,
   getErrorMessage,
   multiplyRaw,
   pluralize,
@@ -27,10 +25,7 @@ import {
 } from '@/services';
 import { cn } from '@/lib/cn.js';
 import { Card } from '@/components/ui/Card.jsx';
-import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
-import { QuantityInput } from '@/components/ui/QuantityInput.jsx';
-import { ProgressBar } from '@/components/ui/ProgressBar.jsx';
 import { ConnectWalletButton } from '@/components/wallet/ConnectWalletButton.jsx';
 import { TransactionStatusModal } from '@/components/transactions/TransactionStatus.jsx';
 
@@ -41,7 +36,7 @@ const NOTICE_TONES = {
 };
 
 /** Encart d'information coloré (avertissement réseau, bien non publié, stock épuisé…). */
-function PanelNotice({ tone = 'navy', icon: Icon = Info, title, text }) {
+function PanelNotice({ tone = 'navy', icon: Icon = Clock, title, text }) {
   return (
     <div
       className={cn(
@@ -68,8 +63,9 @@ function toBigInt(value, fallback = 0n) {
 
 /**
  * Panneau d'achat sticky de la page détail d'un bien.
- * Gère : wallet non connecté, mauvais réseau, bien non publié, stock épuisé,
- * solde insuffisant, saisie de quantité, transaction (signature → pending → confirmée / échouée / annulée).
+ * Achat sur l'annonce la moins chère, paiement en ETH, états complets
+ * (wallet non connecté, mauvais réseau, bien non publié, stock épuisé,
+ * solde insuffisant, contrat en pause, transaction en cours).
  *
  * @param {{property: object, onPurchased?: () => void|Promise<void>, className?: string}} props
  */
@@ -78,17 +74,13 @@ export function BuyPanel({ property, onPurchased, className }) {
   const toast = useToast();
   const tx = useTransaction();
 
-  const available = Math.max(0, Number(property?.availableTokens ?? '0') || 0);
-  const totalTokens = Math.max(0, Number(property?.totalTokens ?? '0') || 0);
-  const soldTokens = Math.max(0, Number(property?.soldTokens ?? '0') || 0);
-  const fundedPercent = totalTokens > 0 ? Math.min(100, (soldTokens / totalTokens) * 100) : 0;
-  const yieldPercent = property?.expectedYieldPercent;
-  const isPublished = property?.isPublished !== false;
   const listings = Array.isArray(property?.listings) ? property.listings : [];
   const cheapestListing = listings[0] ?? null;
   const maxQuantity = cheapestListing
     ? Math.max(0, Number(cheapestListing.quantity) || 0)
-    : available;
+    : Math.max(0, Number(property?.availableTokens ?? '0') || 0);
+  const priceWei = cheapestListing?.pricePerShareWei ?? property?.pricePerToken ?? '0';
+  const isPublished = property?.isPublished !== false;
   const soldOut = maxQuantity <= 0;
   const isConnected = Boolean(wallet.address);
   const isCorrectNetwork = wallet.isCorrectNetwork;
@@ -118,11 +110,11 @@ export function BuyPanel({ property, onPurchased, className }) {
 
   const totalRaw = useMemo(() => {
     try {
-      return multiplyRaw(cheapestListing?.pricePerShareWei ?? '0', safeQuantity);
+      return multiplyRaw(priceWei, safeQuantity);
     } catch {
       return '0';
     }
-  }, [cheapestListing?.pricePerShareWei, safeQuantity]);
+  }, [priceWei, safeQuantity]);
 
   const totalCost = useMemo(() => toBigInt(totalRaw), [totalRaw]);
   const nativeBalanceRaw =
@@ -138,8 +130,11 @@ export function BuyPanel({ property, onPurchased, className }) {
   );
   const missingRaw =
     insufficient && nativeBalanceRaw !== null ? (totalCost - nativeBalanceRaw).toString() : '0';
-  const ownershipPercent = totalTokens > 0 ? (safeQuantity / totalTokens) * 100 : 0;
   const hasBought = Boolean(lastPurchase);
+
+  const decrease = () => setQuantity((current) => Math.max(1, Math.floor(Number(current) || 1) - 1));
+  const increase = () =>
+    setQuantity((current) => Math.min(maxQuantity, Math.floor(Number(current) || 0) + 1));
 
   const handleBuy = async () => {
     if (tx.isBusy || isPaused) return;
@@ -177,7 +172,6 @@ export function BuyPanel({ property, onPurchased, className }) {
     } else {
       toast.error("Échec de l'achat", getErrorMessage(error));
       if (code === ERROR_CODES.INSUFFICIENT_FUNDS || code === ERROR_CODES.TOKENS_UNAVAILABLE) {
-        // Le stock ou le solde a pu changer entre-temps : on resynchronise.
         refreshBalance();
         onPurchased?.();
       }
@@ -199,48 +193,19 @@ export function BuyPanel({ property, onPurchased, className }) {
         style={{ backgroundColor: 'rgb(var(--surface-raised) / 0.88)' }}
         className={cn('p-5 backdrop-blur-xl sm:p-6 lg:sticky lg:top-24', className)}
       >
-        {/* En-tête : prix par part + rendement indicatif */}
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
-              Prix par part
+        <div>
+          <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+            Prix par part
+          </p>
+          <p className="mt-1 font-display text-3xl font-semibold leading-none text-ink">
+            {formatEthAmount(priceWei)}
+          </p>
+          {listings.length > 1 && cheapestListing ? (
+            <p className="mt-1.5 text-xs text-ink-subtle">
+              Annonce #{cheapestListing.listingId} · {formatEthAmount(cheapestListing.pricePerShareWei)}
             </p>
-            <p className="mt-1 font-display text-3xl font-semibold leading-none text-ink">
-              {formatEthAmount(property.pricePerToken)}
-            </p>
-          </div>
-          {yieldPercent !== null && yieldPercent !== undefined ? (
-            <Badge variant="emerald" icon={TrendingUp}>
-              {formatPercent(yieldPercent)}
-            </Badge>
           ) : null}
         </div>
-
-        {/* Mini statistiques */}
-        <div className="mt-5 grid grid-cols-2 gap-3">
-          <div className="rounded-xl border border-line bg-subtle/70 p-3">
-            <p className="text-2xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-              Financé
-            </p>
-            <p className="mt-1 text-sm font-semibold text-ink">{formatPercent(fundedPercent, 0)}</p>
-          </div>
-          <div className="rounded-xl border border-line bg-subtle/70 p-3">
-            <p className="text-2xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-              Parts disponibles
-            </p>
-            <p className="mt-1 text-sm font-semibold tabular-nums text-ink">
-              {formatNumber(available)}
-            </p>
-          </div>
-        </div>
-        {totalTokens > 0 ? (
-          <ProgressBar
-            className="mt-3"
-            value={fundedPercent}
-            size="sm"
-            label={`Financement de ${property.title}`}
-          />
-        ) : null}
 
         <div className="mt-5 border-t border-line pt-5">
           {isPaused ? (
@@ -278,93 +243,90 @@ export function BuyPanel({ property, onPurchased, className }) {
             </>
           ) : (
             <>
-              {listings.length > 1 && cheapestListing ? (
-                <p className="mb-3 text-xs text-ink-muted">
-                  Annonce #{cheapestListing.listingId} ·{' '}
-                  {formatEthAmount(cheapestListing.pricePerShareWei)} ·{' '}
-                  {formatNumber(cheapestListing.quantity)} parts disponibles
-                </p>
-              ) : null}
-              <QuantityInput
-                id={`buy-quantity-${property.propertyId}`}
-                value={safeQuantity}
-                onChange={setQuantity}
-                min={1}
-                max={maxQuantity}
-                disabled={tx.isBusy || isPaused}
-                label="Nombre de parts"
-                helperText={`Maximum ${pluralize(maxQuantity, 'part disponible', 'parts disponibles')} sur cette annonce.`}
-              />
-
-              <div className="mt-4">
-                <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
-                  <label htmlFor={`buy-slider-${property.propertyId}`}>Simulateur</label>
-                  <span className="amount">{pluralize(safeQuantity, 'part', 'parts')}</span>
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <label
+                    htmlFor={`buy-quantity-${property.propertyId}`}
+                    className="field-label mb-0"
+                  >
+                    Nombre de parts
+                  </label>
+                  <span className="text-xs font-medium text-ink-subtle">
+                    {formatNumber(maxQuantity)} disponibles
+                  </span>
                 </div>
-                <input
-                  id={`buy-slider-${property.propertyId}`}
-                  type="range"
-                  min={1}
-                  max={Math.max(1, maxQuantity)}
-                  step={1}
-                  value={safeQuantity}
-                  onChange={(event) => setQuantity(Number(event.target.value))}
-                  disabled={tx.isBusy || isPaused}
-                  className="mt-2 h-2 w-full cursor-pointer appearance-none rounded-full bg-subtle accent-brand-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
-                  aria-label="Nombre de parts à acheter (simulateur)"
-                />
-                <div className="mt-1 flex justify-between text-2xs text-ink-subtle">
-                  <span>1</span>
-                  <span className="amount">{formatNumber(maxQuantity)}</span>
+                <div className="mt-2 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={decrease}
+                    disabled={tx.isBusy || safeQuantity <= 1}
+                    aria-label="Diminuer la quantité"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-ink transition-colors duration-150 hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Minus className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <input
+                    id={`buy-quantity-${property.propertyId}`}
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={maxQuantity}
+                    value={safeQuantity}
+                    onChange={(event) =>
+                      setQuantity(
+                        Math.max(1, Math.min(maxQuantity, Number(event.target.value) || 1)),
+                      )
+                    }
+                    disabled={tx.isBusy}
+                    className="field-input text-center tabular-nums"
+                  />
+                  <button
+                    type="button"
+                    onClick={increase}
+                    disabled={tx.isBusy || safeQuantity >= maxQuantity}
+                    aria-label="Augmenter la quantité"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-ink transition-colors duration-150 hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                  </button>
                 </div>
               </div>
 
-              <dl className="mt-5 space-y-2.5 rounded-xl border border-line bg-subtle/60 p-4 text-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-ink-muted">Total à payer</dt>
-                  <dd className="font-display text-xl font-semibold tabular-nums text-ink">
+              <div className="mt-4 rounded-xl border border-line bg-subtle/60 p-4">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-sm text-ink-muted">Total à payer</span>
+                  <span className="font-display text-2xl font-semibold tabular-nums text-ink">
                     {formatEthAmount(totalRaw)}
-                  </dd>
+                  </span>
                 </div>
                 {isConnected ? (
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-ink-muted">Votre solde ETH</dt>
-                    <dd
-                      className={cn(
-                        'font-semibold tabular-nums',
-                        insufficient
-                          ? 'text-brand-danger-700 dark:text-brand-danger-300'
-                          : 'text-ink',
-                      )}
-                    >
-                      {nativeBalanceRaw !== null ? (
-                        formatEthAmount(nativeBalanceRaw.toString())
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-subtle">
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                          Chargement…
-                        </span>
-                      )}
-                    </dd>
-                  </div>
+                  <p
+                    className={cn(
+                      'mt-1 text-xs tabular-nums',
+                      insufficient
+                        ? 'text-brand-danger-700 dark:text-brand-danger-300'
+                        : 'text-ink-subtle',
+                    )}
+                  >
+                    Votre solde :{' '}
+                    {nativeBalanceRaw !== null ? (
+                      formatEthAmount(nativeBalanceRaw.toString())
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                        chargement…
+                      </span>
+                    )}
+                  </p>
                 ) : null}
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-ink-muted">Part du bien détenue</dt>
-                  <dd className="amount font-semibold text-ink">
-                    {formatPercent(ownershipPercent, 2)}
-                  </dd>
-                </div>
-              </dl>
+              </div>
 
               {!isConnected ? (
-                <div className="mt-5">
+                <div className="mt-4">
                   <ConnectWalletButton size="lg" fullWidth />
-                  <p className="mt-3 text-center text-xs leading-relaxed text-ink-subtle">
-                    Connectez votre wallet pour connaître votre solde et finaliser votre achat.
-                  </p>
                 </div>
               ) : !isCorrectNetwork ? (
-                <div className="mt-5">
+                <div className="mt-4">
                   <PanelNotice
                     tone="warning"
                     icon={AlertCircle}
@@ -387,7 +349,7 @@ export function BuyPanel({ property, onPurchased, className }) {
                   </Button>
                 </div>
               ) : (
-                <div className="mt-5">
+                <div className="mt-4">
                   {insufficient ? (
                     <p
                       role="alert"
@@ -395,7 +357,7 @@ export function BuyPanel({ property, onPurchased, className }) {
                     >
                       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>
-                        Solde insuffisant : il vous manque{' '}
+                        Solde ETH insuffisant : il vous manque{' '}
                         <strong>{formatEthAmount(missingRaw)}</strong> pour cet achat.
                       </span>
                     </p>
@@ -405,25 +367,21 @@ export function BuyPanel({ property, onPurchased, className }) {
                     size="lg"
                     fullWidth
                     leftIcon={ShoppingCart}
-                    disabled={insufficient || isPaused || safeQuantity <= 0 || tx.isBusy}
+                    disabled={insufficient || safeQuantity <= 0 || tx.isBusy}
                     onClick={handleBuy}
                   >
-                    {insufficient
-                      ? 'Solde insuffisant'
-                      : `Acheter ${pluralize(safeQuantity, 'part', 'parts')}`}
+                    Acheter des parts
                   </Button>
-                  <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-ink-subtle">
-                    <ShieldCheck
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-emerald-600 dark:text-brand-emerald-400"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      Transaction sécurisée sur {wallet.network?.name || env.chainName}. Vous
-                      confirmerez la demande dans votre wallet avant tout débit.
-                    </span>
-                  </p>
                 </div>
               )}
+
+              <p className="mt-3 flex items-start gap-1.5 text-xs leading-relaxed text-ink-subtle">
+                <ShieldCheck
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-emerald-600 dark:text-brand-emerald-400"
+                  aria-hidden="true"
+                />
+                <span>Vous confirmez dans votre wallet avant tout débit.</span>
+              </p>
             </>
           )}
         </div>
