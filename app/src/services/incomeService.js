@@ -2,7 +2,6 @@
  * SERVICE RÉEL — incomeService (RentalIncomeDistributor + token de paiement, Ethers v6)
  *
  * Utilisé quand VITE_USE_MOCKS=false. Même façade que __mocks__/incomeService.js.
- * Montants : chaînes d'unités minimales (uint256) ; jamais de décimaux JavaScript.
  *
  *   getClaimableIncome        → getTotalPendingDividends(propertyId, investor)
  *   getDistributionHistory    → getPropertyDistributions + getDistribution (+ hasClaimed,

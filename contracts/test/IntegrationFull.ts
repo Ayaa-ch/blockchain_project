@@ -8,9 +8,7 @@ describe("Integration complète : RealEstateToken + Marketplace + RentalIncomeDi
   it("devrait distribuer correctement les revenus avant et après une vente de parts", async function () {
     const [owner, seller, buyer] = await ethers.getSigners();
 
-    // --------------------------------------------------
     // 1. DEPLOIEMENT DES CONTRATS
-    // --------------------------------------------------
 
     const realEstateToken = await ethers.deployContract(
       "RealEstateToken"
@@ -35,9 +33,7 @@ describe("Integration complète : RealEstateToken + Marketplace + RentalIncomeDi
     );
     await distributor.waitForDeployment();
 
-    // --------------------------------------------------
     // 2. CREATION DU BIEN IMMOBILIER
-    // --------------------------------------------------
 
     const initialSupply = 100n;
 
@@ -54,9 +50,7 @@ describe("Integration complète : RealEstateToken + Marketplace + RentalIncomeDi
       await realEstateToken.balanceOf(seller.address, 1)
     ).to.equal(100n);
 
-    // --------------------------------------------------
     // 3. AUTORISATIONS
-    // --------------------------------------------------
 
     // Autorisation du Marketplace.
     await realEstateToken.connect(seller).setApprovalForAll(
@@ -74,9 +68,7 @@ describe("Integration complète : RealEstateToken + Marketplace + RentalIncomeDi
       rentalIncome * 2n
     );
 
-    // --------------------------------------------------
     // 4. PUBLICATION D'UNE ANNONCE
-    // --------------------------------------------------
 
     await marketplace.connect(seller).createListing(
       1,
@@ -102,9 +94,7 @@ describe("Integration complète : RealEstateToken + Marketplace + RentalIncomeDi
       )
     ).to.equal(0n);
 
-    // --------------------------------------------------
     // 5. PREMIERE DISTRIBUTION DES REVENUS
-    // --------------------------------------------------
 
     // Le vendeur possède toujours 100 % des parts.
     await distributor.depositRentalIncome(1, rentalIncome);
@@ -126,9 +116,7 @@ describe("Integration complète : RealEstateToken + Marketplace + RentalIncomeDi
     expect(firstDistributionSeller).to.equal(rentalIncome);
     expect(firstDistributionBuyer).to.equal(0n);
 
-    // --------------------------------------------------
     // 6. ACHAT DE 20 PARTS PAR L'ACHETEUR
-    // --------------------------------------------------
 
     const quantity = 20n;
     const totalPrice = ethers.parseEther("0.01") * quantity;
@@ -152,9 +140,7 @@ describe("Integration complète : RealEstateToken + Marketplace + RentalIncomeDi
     expect(updatedListing.quantity).to.equal(0n);
     expect(updatedListing.active).to.equal(false);
 
-    // --------------------------------------------------
     // 7. DEUXIEME DISTRIBUTION DES REVENUS
-    // --------------------------------------------------
 
     await distributor.depositRentalIncome(1, rentalIncome);
 
@@ -182,9 +168,7 @@ describe("Integration complète : RealEstateToken + Marketplace + RentalIncomeDi
       ethers.parseEther("200")
     );
 
-    // --------------------------------------------------
     // 8. RECLAMATION DES REVENUS
-    // --------------------------------------------------
 
     // Le vendeur réclame sa première distribution.
     await distributor.connect(seller).claimDividend(1, 1);
@@ -195,9 +179,7 @@ describe("Integration complète : RealEstateToken + Marketplace + RentalIncomeDi
     // L'acheteur réclame sa deuxième distribution.
     await distributor.connect(buyer).claimDividend(1, 2);
 
-    // --------------------------------------------------
     // 9. VERIFICATION FINALE
-    // --------------------------------------------------
 
     // Le vendeur reçoit 1000 + 800 = 1800 tokens ERC-20.
     expect(

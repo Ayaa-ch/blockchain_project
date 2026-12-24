@@ -7,9 +7,6 @@
  * Le choix mock / réel se fait avec VITE_USE_MOCKS (true par défaut) :
  *   - true  → src/services/__mocks__/* (état en mémoire, délais simulés, scénarios)
  *   - false → src/services/{walletService,propertyService,incomeService}.js (implémentations réelles)
- *
- * Les noms exacts des fonctions de contrat sont isolés dans ./contractNames.js
- * et ne doivent jamais apparaître dans un composant ou une page.
  */
 
 import env from '../config/env.js';
@@ -33,9 +30,7 @@ export const propertyService = isMockMode ? mockPropertyService : realPropertySe
 /** Façade revenus locatifs (revenus à réclamer, historique, réclamation, dépôts admin). */
 export const incomeService = isMockMode ? mockIncomeService : realIncomeService;
 
-/* -------------------------------------------------------------------------- */
 /*  Outils de démonstration (mocks uniquement)                                */
-/* -------------------------------------------------------------------------- */
 
 /** Scénarios disponibles (clé → { label, description }). */
 export const MOCK_SCENARIOS = mockRuntime.MOCK_SCENARIOS;
@@ -62,9 +57,7 @@ export function resetMockData() {
   mockRuntime.resetMockDb();
 }
 
-/* -------------------------------------------------------------------------- */
 /*  Ré-exports utiles                                                         */
-/* -------------------------------------------------------------------------- */
 
 export {
   Web3Error,

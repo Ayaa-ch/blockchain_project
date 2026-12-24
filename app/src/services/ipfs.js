@@ -3,7 +3,7 @@
  *
  * Schémas pris en charge : ipfs://, https://, chemin local (/metadata/x.json) et data:application/json.
  * Toute indisponibilité (réseau, délai de 5 s, JSON invalide, schéma inconnu) renvoie `null` :
- * l'interface retombe alors sur ses valeurs par défaut, sans jamais lever d'exception.
+ * l'interface retombe alors sur ses valeurs par défaut.
  *
  * Champs reconnus dans le JSON : imageUrl | image, gallery[], description, propertyType,
  * expectedYieldPercent, createdAt.

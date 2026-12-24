@@ -64,7 +64,7 @@ contract RentalIncomeDistributor is AccessControl, ReentrancyGuard, Pausable {
         _grantRole(DEPOSITOR_ROLE, admin);
     }
 
-    // ---------------------------------------------------------------- Admin
+    // Admin
 
     function pause() external onlyRole(DEFAULT_ADMIN_ROLE) {
         _pause();
@@ -74,7 +74,7 @@ contract RentalIncomeDistributor is AccessControl, ReentrancyGuard, Pausable {
         _unpause();
     }
 
-    // ------------------------------------------------- Deposit / distribution
+    // Deposit / distribution
 
     /// @notice Deposit rental income for a property and create a new distribution.
     ///         Caller must have approved `amount` of the payment token to this contract.
@@ -112,7 +112,7 @@ contract RentalIncomeDistributor is AccessControl, ReentrancyGuard, Pausable {
         emit RentalIncomeDeposited(distributionId, propertyId, msg.sender, amount, snapshotBlock, eligible);
     }
 
-    // ----------------------------------------------------------------- Claim
+    // Claim
 
     function claimDividend(uint256 propertyId, uint256 distributionId) external nonReentrant whenNotPaused {
         Distribution storage d = _getDistribution(propertyId, distributionId);
@@ -129,7 +129,7 @@ contract RentalIncomeDistributor is AccessControl, ReentrancyGuard, Pausable {
         emit DividendClaimed(distributionId, propertyId, msg.sender, amount);
     }
 
-    // ----------------------------------------------------------------- Views
+    // Views
 
     /// @notice Amount `investor` can still claim for a distribution (0 if already claimed).
     function getPendingDividend(uint256 propertyId, uint256 distributionId, address investor)
@@ -165,7 +165,7 @@ contract RentalIncomeDistributor is AccessControl, ReentrancyGuard, Pausable {
         return _propertyDistributions[propertyId];
     }
 
-    // -------------------------------------------------------------- Internals
+    // Internals
 
     function _getDistribution(uint256 propertyId, uint256 distributionId)
         private

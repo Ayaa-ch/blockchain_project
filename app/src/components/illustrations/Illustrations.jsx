@@ -30,9 +30,7 @@ function SvgFrame({ viewBox, children, className, label, preserveAspectRatio = '
   );
 }
 
-/* -------------------------------------------------------------------------- */
 /*  Page 404                                                                  */
-/* -------------------------------------------------------------------------- */
 
 export function NotFoundIllustration({ className }) {
   const p = useSvgPrefix('nf');
@@ -167,9 +165,7 @@ export function NotFoundIllustration({ className }) {
   );
 }
 
-/* -------------------------------------------------------------------------- */
 /*  Marketplace vide                                                          */
-/* -------------------------------------------------------------------------- */
 
 export function EmptyMarketplaceIllustration({ className }) {
   const p = useSvgPrefix('em');
@@ -248,9 +244,7 @@ export function EmptyMarketplaceIllustration({ className }) {
   );
 }
 
-/* -------------------------------------------------------------------------- */
 /*  Portefeuille vide                                                         */
-/* -------------------------------------------------------------------------- */
 
 export function EmptyPortfolioIllustration({ className }) {
   const p = useSvgPrefix('ep');
@@ -334,9 +328,7 @@ export function EmptyPortfolioIllustration({ className }) {
   );
 }
 
-/* -------------------------------------------------------------------------- */
 /*  Revenus vides                                                             */
-/* -------------------------------------------------------------------------- */
 
 export function EmptyIncomeIllustration({ className }) {
   const p = useSvgPrefix('ei');
@@ -401,9 +393,7 @@ export function EmptyIncomeIllustration({ className }) {
   );
 }
 
-/* -------------------------------------------------------------------------- */
 /*  Wallet non installé / erreur                                              */
-/* -------------------------------------------------------------------------- */
 
 export function WalletErrorIllustration({ className }) {
   const p = useSvgPrefix('we');
@@ -468,9 +458,7 @@ export function WalletErrorIllustration({ className }) {
   );
 }
 
-/* -------------------------------------------------------------------------- */
 /*  Invitation à connecter le wallet                                          */
-/* -------------------------------------------------------------------------- */
 
 export function WalletConnectIllustration({ className }) {
   const p = useSvgPrefix('wc');
@@ -532,9 +520,7 @@ export function WalletConnectIllustration({ className }) {
   );
 }
 
-/* -------------------------------------------------------------------------- */
 /*  Accès refusé (non administrateur)                                         */
-/* -------------------------------------------------------------------------- */
 
 export function AccessDeniedIllustration({ className }) {
   const p = useSvgPrefix('ad');
@@ -588,9 +574,7 @@ export function AccessDeniedIllustration({ className }) {
   );
 }
 
-/* -------------------------------------------------------------------------- */
 /*  Étapes « Comment ça marche »                                              */
-/* -------------------------------------------------------------------------- */
 
 export function StepConnectIllustration({ className }) {
   const p = useSvgPrefix('s1');
@@ -793,9 +777,7 @@ export function StepRentIllustration({ className }) {
   );
 }
 
-/* -------------------------------------------------------------------------- */
 /*  Carte de localisation statique                                            */
-/* -------------------------------------------------------------------------- */
 
 export function LocationMapIllustration({ className, label = 'Carte de localisation du quartier' }) {
   const p = useSvgPrefix('map');

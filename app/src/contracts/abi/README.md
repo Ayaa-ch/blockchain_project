@@ -10,8 +10,6 @@ Ces fichiers contiennent **uniquement le champ `abi`** des artifacts compilés d
 | `RentalIncomeDistributor.abi.json` | `artifacts/contracts/RentalIncomeDistributor.sol/RentalIncomeDistributor.json` |
 | `MockERC20.abi.json` | `artifacts/contracts/MockERC20.sol/MockERC20.json` |
 
-Ne modifiez jamais un ABI à la main : il doit toujours provenir du compilateur.
-
 ## Régénérer
 
 1. Compiler le projet des contrats : `npx hardhat compile` (dans le dossier du projet Hardhat).

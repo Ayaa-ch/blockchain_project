@@ -19,9 +19,7 @@ describe("RealEstateToken", function () {
     await token.waitForDeployment();
   });
 
-  // --------------------------------------------------
   // 1. Création d'un bien immobilier
-  // --------------------------------------------------
 
   describe("createProperty", function () {
     it("devrait créer un bien immobilier correctement", async function () {
@@ -129,9 +127,7 @@ describe("RealEstateToken", function () {
     });
   });
 
-  // --------------------------------------------------
   // 2. Création de parts supplémentaires
-  // --------------------------------------------------
 
   describe("mintShares", function () {
     beforeEach(async function () {
@@ -170,9 +166,7 @@ describe("RealEstateToken", function () {
     });
   });
 
-  // --------------------------------------------------
   // 3. Transfert des parts
-  // --------------------------------------------------
 
   describe("Transfert ERC-1155", function () {
     beforeEach(async function () {
@@ -211,9 +205,7 @@ describe("RealEstateToken", function () {
     });
   });
 
-  // --------------------------------------------------
   // 4. Destruction de parts
-  // --------------------------------------------------
 
   describe("burnShares", function () {
     beforeEach(async function () {
@@ -258,9 +250,7 @@ describe("RealEstateToken", function () {
     });
   });
 
-  // --------------------------------------------------
   // 5. Historique des soldes
-  // --------------------------------------------------
 
   describe("ERC1155Checkpoints - soldes historiques", function () {
     beforeEach(async function () {
@@ -315,9 +305,7 @@ describe("RealEstateToken", function () {
     });
   });
 
-  // --------------------------------------------------
   // 6. Historique de l'offre totale
-  // --------------------------------------------------
 
   describe("ERC1155Checkpoints - offre totale", function () {
     it("devrait conserver l'offre totale à un bloc passé", async function () {
@@ -364,9 +352,7 @@ describe("RealEstateToken", function () {
     });
   });
 
-  // --------------------------------------------------
   // 7. URI des métadonnées
-  // --------------------------------------------------
 
   describe("Métadonnées du bien", function () {
     it("devrait retourner l'URI des métadonnées du bien", async function () {

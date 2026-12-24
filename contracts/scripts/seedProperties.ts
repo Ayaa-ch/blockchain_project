@@ -1,8 +1,6 @@
 // Peuple la blockchain locale avec les 6 biens du catalogue de démonstration
 // (mêmes données que frontend/src/services/mockData.js), images locales du frontend :
 //   /images/properties/<slug>-cover.jpg (+ galerie -1/-2/-3), servies par Vite.
-// Prérequis : `npx hardhat node` démarré et `scripts/deploy.ts` exécuté (--network localhost).
-// Usage : npx hardhat run scripts/seedProperties.ts --network localhost
 // Le script refuse de s'exécuter si des biens existent déjà (éviter les doublons).
 
 import hre from "hardhat";

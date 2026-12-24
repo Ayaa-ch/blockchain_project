@@ -6,8 +6,7 @@ import { cn } from '../../lib/cn.js';
  * Image robuste :
  * - chargement paresseux par défaut (`eager` pour les images au-dessus de la ligne de flottaison) ;
  * - effet « blur-up » pendant le chargement ;
- * - repli sur une illustration locale si l'image échoue ;
- * - jamais d'image distante : toutes les sources sont locales (/images/...).
+ * - repli sur une illustration locale si l'image échoue.
  */
 export function SafeImage({
   src,

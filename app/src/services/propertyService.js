@@ -31,9 +31,7 @@ import {
 const DEFAULT_IMAGE = '/images/placeholder-property.svg';
 const MAX_SUPPLY = 10_000_000n;
 
-/* -------------------------------------------------------------------------- */
 /*  Annonces et biens                                                         */
-/* -------------------------------------------------------------------------- */
 
 const comparePrice = (a, b) => {
   const diff = BigInt(a.pricePerShareWei) - BigInt(b.pricePerShareWei);
@@ -128,9 +126,7 @@ function notFound(propertyId) {
   return new Web3Error(ERROR_CODES.INVALID_INPUT, `Le bien #${propertyId} est introuvable.`);
 }
 
-/* -------------------------------------------------------------------------- */
 /*  Lectures                                                                  */
-/* -------------------------------------------------------------------------- */
 
 async function getListedProperties() {
   try {
@@ -221,9 +217,7 @@ async function getAdminProperties() {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /*  Transactions                                                              */
-/* -------------------------------------------------------------------------- */
 
 function parsePriceWei(priceEth) {
   const text = String(priceEth ?? '').trim().replace(',', '.');

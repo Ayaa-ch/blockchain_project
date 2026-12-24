@@ -1,8 +1,6 @@
 /**
  * Utilitaires de formatage et de manipulation des montants.
  *
- * IMPORTANT : tous les montants `uint256` circulent sous forme de chaînes de caractères
- * en unité minimale (ex. "250000000000000000000" = 250 rUSD avec 18 décimales).
  * Aucune dépendance à ethers ou BigNumber : les calculs utilisent `BigInt`.
  */
 

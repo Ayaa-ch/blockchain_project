@@ -5,7 +5,7 @@ import { Gauge } from '@/components/ui/Gauge.jsx';
 
 /**
  * Rendement attendu, jauge des parts restantes et répartition des détenteurs
- * en pourcentages uniquement (jamais d'adresses).
+ * en pourcentages uniquement.
  */
 export function SharesAndYieldCard({ property, myBalance = '0', isConnected = false, className }) {
   const total = Math.max(1, Number(property?.totalTokens) || 0);

@@ -66,9 +66,7 @@ contract Marketplace is ReentrancyGuard {
         realEstateToken = IERC1155(tokenAddress);
     }
 
-    // --------------------------------------------------
     // 1. CREATION D'UNE ANNONCE
-    // --------------------------------------------------
 
     function createListing(
         uint256 propertyId,
@@ -124,9 +122,7 @@ contract Marketplace is ReentrancyGuard {
         return listingId;
     }
 
-    // --------------------------------------------------
     // 2. ACHAT DE PARTS EN ETH
-    // --------------------------------------------------
 
     function buyShares(
         uint256 listingId,
@@ -196,9 +192,7 @@ contract Marketplace is ReentrancyGuard {
         );
     }
 
-    // --------------------------------------------------
     // 3. ANNULATION D'UNE ANNONCE
-    // --------------------------------------------------
 
     function cancelListing(uint256 listingId) external nonReentrant {
 
@@ -224,9 +218,7 @@ contract Marketplace is ReentrancyGuard {
         );
     }
 
-    // --------------------------------------------------
     // 4. CONSULTER UNE ANNONCE
-    // --------------------------------------------------
 
     function getListing(
         uint256 listingId
@@ -239,9 +231,7 @@ contract Marketplace is ReentrancyGuard {
         return _listings[listingId];
     }
 
-    // --------------------------------------------------
     // 5. CONSULTER LES ANNONCES ACTIVES
-    // --------------------------------------------------
 
     function getActiveListingIds()
         external
@@ -271,9 +261,7 @@ contract Marketplace is ReentrancyGuard {
         return activeIds;
     }
 
-    // --------------------------------------------------
     // 6. NOMBRE TOTAL D'ANNONCES
-    // --------------------------------------------------
 
     function getListingCount() external view returns (uint256) {
         return _listingIds.length;

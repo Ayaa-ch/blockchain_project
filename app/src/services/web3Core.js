@@ -13,9 +13,7 @@ import MarketplaceAbi from '../contracts/abi/Marketplace.abi.json';
 import DistributorAbi from '../contracts/abi/RentalIncomeDistributor.abi.json';
 import PaymentTokenAbi from '../contracts/abi/MockERC20.abi.json';
 
-/* -------------------------------------------------------------------------- */
 /*  Providers et signer                                                       */
-/* -------------------------------------------------------------------------- */
 
 let readProvider = null;
 
@@ -46,9 +44,7 @@ export async function getSigner() {
   }
 }
 
-/* -------------------------------------------------------------------------- */
 /*  Contrats                                                                  */
-/* -------------------------------------------------------------------------- */
 
 function requireContractAddress(address, label) {
   if (!address || !isAddress(address)) {
@@ -79,9 +75,7 @@ export const contracts = {
     new Contract(addresses.paymentToken(), PaymentTokenAbi, runner),
 };
 
-/* -------------------------------------------------------------------------- */
 /*  Transactions                                                              */
-/* -------------------------------------------------------------------------- */
 
 /**
  * Envoie une transaction, signale le hash dès l'envoi, puis attend la confirmation.
@@ -116,9 +110,7 @@ export function findEvent(receipt, contract, eventName) {
   return null;
 }
 
-/* -------------------------------------------------------------------------- */
 /*  Traduction des erreurs                                                    */
-/* -------------------------------------------------------------------------- */
 
 const decoders = [RealEstateTokenAbi, MarketplaceAbi, DistributorAbi, PaymentTokenAbi].map(
   (abi) => new Interface(abi),
@@ -250,9 +242,7 @@ export function toWeb3Error(error) {
   return new Web3Error(ERROR_CODES.UNKNOWN, undefined, { cause: error });
 }
 
-/* -------------------------------------------------------------------------- */
 /*  Validation d'entrées                                                      */
-/* -------------------------------------------------------------------------- */
 
 /** Entier strictement positif → BigInt. */
 export function parsePositiveInteger(value, label = 'valeur') {

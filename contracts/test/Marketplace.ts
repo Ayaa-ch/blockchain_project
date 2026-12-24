@@ -46,9 +46,7 @@ describe("Marketplace", function () {
     );
   });
 
-  // --------------------------------------------------
   // 1. DEPLOIEMENT
-  // --------------------------------------------------
 
   describe("Déploiement", function () {
     it("devrait enregistrer correctement l'adresse du contrat ERC-1155", async function () {
@@ -64,9 +62,7 @@ describe("Marketplace", function () {
     });
   });
 
-  // --------------------------------------------------
   // 2. CREATION D'ANNONCES
-  // --------------------------------------------------
 
   describe("createListing", function () {
     it("devrait permettre au vendeur de publier une annonce sans transférer ses tokens", async function () {
@@ -128,9 +124,7 @@ describe("Marketplace", function () {
     });
   });
 
-  // --------------------------------------------------
   // 3. ACHAT DE PARTS
-  // --------------------------------------------------
 
   describe("buyShares", function () {
     beforeEach(async function () {
@@ -257,9 +251,7 @@ describe("Marketplace", function () {
     });
   });
 
-  // --------------------------------------------------
   // 4. ANNULATION D'ANNONCES
-  // --------------------------------------------------
 
   describe("cancelListing", function () {
     beforeEach(async function () {
@@ -310,9 +302,7 @@ describe("Marketplace", function () {
     });
   });
 
-  // --------------------------------------------------
   // 5. CONSULTATION DES ANNONCES
-  // --------------------------------------------------
 
   describe("Consultation", function () {
     it("devrait retourner les identifiants des annonces actives", async function () {
@@ -382,9 +372,7 @@ describe("Marketplace", function () {
     });
   });
 
-  // --------------------------------------------------
   // 6. ACHAT PARTIEL PUIS ANNULATION
-  // --------------------------------------------------
 
   describe("Achat partiel et annulation", function () {
     it("devrait permettre de vendre une partie des tokens puis annuler l'annonce", async function () {

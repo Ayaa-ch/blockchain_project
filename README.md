@@ -51,3 +51,19 @@ recopiez-les depuis `contracts/deployedAddresses.json` dans `app/.env`
 3. Admin : obtenir des MRI de test, les approuver, déposer les loyers (`/admin`).
 4. Investisseur : réclamer ses MRI sur le tableau de bord (`/dashboard`).
    Revente possible : l'investisseur remet ses parts en vente depuis son portefeuille.
+
+## Structure du projet
+
+- `app/` — application frontend (React + Vite + Tailwind) :
+  - `app/src/pages/` : pages (accueil, marketplace, détail d'un bien, tableau de bord, portefeuille, administration) ;
+  - `app/src/components/` : composants d'interface (marketplace, dashboard, wallet, achat…) ;
+  - `app/src/services/` : couche Web3 — seul endroit qui parle aux contrats (Ethers v6, MetaMask) ;
+  - `app/src/hooks/`, `app/src/context/` : hooks de données et état global (wallet, thème, toasts) ;
+  - `app/src/contracts/abi/` : ABI compilés des contrats ; `app/src/config/` : variables d'environnement ;
+  - `app/public/` : images locales (biens, illustrations du site).
+- `contracts/` — projet Hardhat (TypeScript) :
+  - `contracts/contracts/` : contrats Solidity (`RealEstateToken`, `Marketplace`, `RentalIncomeDistributor`, `MockERC20`) ;
+  - `contracts/scripts/` : déploiement (`deploy.ts`), création des biens de démo (`seedProperties.ts`), scénario complet (`demoScenario.ts`), dépôts en attente (`pendingDeposits.ts`) ;
+  - `contracts/test/` : tests automatisés des contrats, des annonces et des distributions — `npx hardhat test` depuis ce dossier.
+- `.env.example` (dans `app/`) : modèle de configuration à copier en `.env`.
+- `requirements.txt` : aucune dépendance Python (projet Node.js, voir les `package.json`).

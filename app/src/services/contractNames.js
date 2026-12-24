@@ -1,7 +1,6 @@
 /**
  * SOURCE UNIQUE des noms exacts des fonctions de contrat et des événements.
  *
- * Règle d'architecture : ces noms ne doivent JAMAIS apparaître dans un composant ou une page.
  * - Les mocks s'en servent pour documenter la correspondance façade → contrat.
  * - Le développeur des services réels (membre 4) les utilise pour construire les appels ethers/viem.
  *
