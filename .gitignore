@@ -1,32 +1,41 @@
-# Dépendances
+# Packages (dépendances installées en local, jamais versionnées)
+**/node_modules/
 node_modules/
 
-# Build
+# Build frontend et artefacts Hardhat
 dist/
 dist-ssr/
+contracts/artifacts/
+contracts/cache/
+contracts/types/
+contracts/coverage/
+contracts/bundle/
+contracts/.gas-snapshot
+contracts/deployedAddresses.json
+**/*.tsbuildinfo
 
-# Variables d'environnement locales
+# Environnement local (.env.example reste versionné)
 .env
 .env.local
 .env.*.local
 
-# Journaux
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-*.log
+# Mocks : mode démo local uniquement, non déployés
+**/__mocks__/
+app/src/services/mockData.js
+app/src/components/layout/MockScenarioMenu.jsx
 
-# Éditeurs / OS
-.vscode/*
-!.vscode/extensions.json
-.idea/
+# Scripts de test Python (aucun dans le projet déployé)
+**/*.py
+__pycache__/
+.pytest_cache/
+
+# Ancien dossier local (documentation détaillée conservée hors dépôt)
+blockchain/
+
+# Archives et divers
+*.zip
+*.log
 .DS_Store
 Thumbs.db
-
-# Archives et extraction temporaire des contrats
-contracts-zips/
-.tmp-contracts/
-
-RealEstateProject-khouloud.zip
-rental-distribution.zip
+.vscode/
+.idea/
