@@ -1,3 +1,0 @@
-# Aucune dépendance Python dans ce projet.
-# Projet Node.js : les dépendances sont déclarées dans app/package.json
-# et contracts/package.json. Installation : npm install (voir README.md).

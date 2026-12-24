@@ -37,6 +37,14 @@ recopiez-les depuis `contracts/deployedAddresses.json` dans `app/.env`
 `VITE_DISTRIBUTOR_ADDRESS`, `VITE_PAYMENT_TOKEN_ADDRESS`), en mode réel
 (`VITE_USE_MOCKS=false`), puis redémarrez Vite.
 
+## Scripts de synchronisation MetaMask (optionnel)
+
+Lorsqu'on relance plusieurs transactions d'affilée sur un nœud Hardhat local, MetaMask peut mémoriser des nonces anciens et causer des erreurs "nonce too low". Le script suivant remet les nonces à jour :
+
+```bash
+cd contracts
+npx hardhat run scripts/syncMetaMask.ts --network localhost
+
 ## Comptes de test (clés publiques Hardhat, réseau local uniquement)
 
 | Compte | Adresse | Rôle |
