@@ -1,0 +1,1212 @@
+%% ============================================================
+%%  Rapport — Projet Blockchain : plateforme d'investissement immobilier
+%%  fractionné (Ethereum ERC-1155)
+%%  Compiler avec pdfLaTeX (Overleaf : Menu > Compiler > pdfLaTeX)
+%%  Dossier images/ à placer à côté de main.tex
+%% ============================================================
+\documentclass[11pt,a4paper,oneside]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage{amsmath}
+\usepackage{adjustbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,babel}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{images/}}
+\setstretch{1.12}
+\setlength{\parskip}{4pt}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=1pt,topsep=3pt}
+
+% ---------- Couleurs ----------
+\definecolor{bleu}{RGB}{30,80,140}
+\definecolor{aremplir}{RGB}{255,246,200}
+
+% ---------- Macros ----------
+\newcommand{\cl}[1]{\texttt{#1}}                       % nom de classe / variable
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\aremplir}[1]{%
+  \begin{tcolorbox}[colback=yellow!10,colframe=orange!80!black,
+    title={\textbf{À compléter}},fonttitle=\small,breakable]
+  \small #1
+  \end{tcolorbox}}
+\newcommand{\espacereserve}[1]{\aremplir{\vspace{2.5cm}\centering\textit{Espace réservé --- section à rédiger par #1.}\vspace{2.5cm}}}
+
+% >>> À MODIFIER : noms de l'équipe et de l'encadrant <<<
+\newcommand{\nomMembreUn}{Nom Prénom}
+\newcommand{\nomMembreDeux}{Nom Prénom}
+\newcommand{\nomMembreTrois}{Nom Prénom}
+\newcommand{\nomMembreQuatre}{Nom Prénom}
+\newcommand{\encadrant}{Pr. Nom Prénom}
+\newcommand{\anneeUniv}{2026/2027}
+
+% ---------- Style des schémas ----------
+\tikzset{
+  bx/.style={draw=bleu, thick, rounded corners=4pt, align=center, text width=3.9cm,
+             minimum height=1.5cm, font=\small, inner sep=4pt},
+  bb/.style={bx, fill=blue!10}, bg/.style={bx, fill=green!10}, bo/.style={bx, fill=orange!12},
+  bp/.style={bx, text width=4.4cm, fill=violet!10}, bgr/.style={bx, fill=gray!12},
+  fl/.style={-{Latex[length=3mm]}, thick, draw=black!70},
+  lb/.style={font=\scriptsize, align=center, fill=white, inner sep=1.5pt}
+}
+
+% ---------- En-têtes ----------
+\emergencystretch=3em
+\addto\captionsfrench{\renewcommand{\chaptername}{Partie}}
+\renewcommand{\chaptermark}[1]{\markboth{\MakeUppercase{\chaptername\ \thechapter}}{}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Plateforme d'investissement immobilier tokenisé}
+\fancyhead[R]{\small\leftmark}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\begin{document}
+
+%% ============================================================
+%%  1. PAGE DE GARDE
+%% ============================================================
+\begin{titlepage}
+\centering
+{\large \textbf{Université Abdelmalek Essaâdi}\\[2pt]
+École Nationale des Sciences Appliquées de Tétouan\\[2pt]
+Filière : Big Data et Intelligence Artificielle}\\[1.2cm]
+
+\rule{\linewidth}{1.2pt}\\[0.5cm]
+{\LARGE \bfseries \color{bleu} Conception et développement d'une plateforme d'investissement immobilier fractionné et de distribution automatisée des revenus locatifs par tokenisation (Ethereum ERC-1155)\\[6pt]}
+{\large \itshape Design and Development of an Ethereum (ERC-1155) Tokenized Platform for Fractional Real Estate Investment and Automated Rental Distribution}\\[0.4cm]
+\rule{\linewidth}{1.2pt}\\[1.5cm]
+
+{\Large \textbf{Rapport de projet --- Blockchain}}\\[2cm]
+
+\begin{minipage}[t]{0.47\textwidth}
+\begin{flushleft}
+\textbf{Réalisé par :}\\[4pt]
+Afenich Amal\\
+Enajjari Oumaima\\
+Chakour Aya\\
+El Hajji Khouloud
+\end{flushleft}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.47\textwidth}
+\begin{flushright}
+\textbf{Encadré par :}\\[4pt]
+Pr.Imad Sassi
+\end{flushright}
+\end{minipage}
+
+\vfill
+{\large Année universitaire \anneeUniv}\\[0.3cm]
+{\normalsize Décembre 2026}
+\end{titlepage}
+
+\pagenumbering{roman}
+\chapter*{Résumé}
+\markboth{Résumé}{Résumé}
+L'investissement immobilier traditionnel exige un capital important et implique des démarches administratives pour gérer les parts de chaque investisseur et répartir les revenus locatifs. Ce projet propose une plateforme décentralisée d'investissement immobilier fractionné, fondée sur Ethereum et le standard ERC-1155, dans laquelle chaque bien est représenté par un identifiant et ses parts par des jetons numériques.
+
+La plateforme repose sur plusieurs contrats intelligents : un contrat de jetons avec historique des soldes, un Marketplace non custodial pour l'échange de parts, et un contrat de distribution qui reçoit les loyers, calcule les dividendes selon les soldes à un bloc de référence et permet aux investisseurs de les réclamer. Ce dernier intègre des mécanismes de sécurité (contrôle d'accès, protection contre la réentrance, suspension d'urgence). Une interface web React et une intégration Web3 avec MetaMask et Ethers.js permettent de consulter les biens, d'acheter des parts et de suivre son portefeuille. Les contrats ont été validés par des tests automatisés et déployés sur un réseau local Hardhat.
+\vspace{0.1cm}
+
+\noindent\textbf{Mots-clés :} blockchain, Ethereum, ERC-1155, tokenisation, immobilier fractionné, Solidity, smart contract, Marketplace.
+
+\clearpage
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
+
+%% ============================================================
+%%  INTRODUCTION GÉNÉRALE
+%% ============================================================
+\pagenumbering{arabic}
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+\markboth{Introduction générale}{Introduction générale}
+
+\section*{Contexte}
+L'investissement immobilier est traditionnellement réservé aux personnes disposant d'un capital important. Il implique aussi des démarches administratives lourdes, un manque de liquidité et une gestion manuelle de la répartition des revenus locatifs entre plusieurs copropriétaires. Ces contraintes limitent l'accès des petits investisseurs à ce marché.
+
+La blockchain offre une réponse à ces limites. Elle permet de représenter des droits numériques sous forme de jetons (\emph{tokenisation}) et d'automatiser des règles de gestion grâce aux contrats intelligents, dont l'exécution est transparente et vérifiable. Dans ce projet, nous utilisons Ethereum et le standard ERC-1155 : chaque bien immobilier est associé à un identifiant, et les parts de ce bien sont représentées par la quantité de jetons détenue.
+
+\section*{Problématique}
+Comment concevoir une plateforme décentralisée qui permette à un investisseur d'acquérir une fraction d'un bien immobilier, d'échanger ses parts, et de recevoir automatiquement sa part des loyers, de façon équitable et sécurisée ?
+
+\section*{Objectifs du projet}
+Le projet vise à concevoir et développer une plateforme permettant de :
+\begin{itemize}
+\item représenter plusieurs biens immobiliers par des jetons ERC-1155 ;
+\item permettre la mise en vente et l'achat de parts immobilières ;
+\item distribuer automatiquement les revenus locatifs selon les parts détenues à un bloc de référence ;
+\item proposer une interface web pour consulter les biens et les portefeuilles ;
+\item connecter l'interface aux contrats intelligents grâce à une intégration Web3.
+\end{itemize}
+
+\section*{Répartition du travail}
+Le projet a été réalisé en équipe de quatre personnes. Chaque membre a pris en charge un module de la plateforme, comme présenté dans le tableau~\ref{tab:repartition}.
+
+%% >>> Garder ici ton tableau \begin{table}...\label{tab:repartition} existant <<<
+
+\section*{Organisation du rapport}
+Le rapport est organisé en quatre parties, qui suivent l'architecture de la plateforme, de la couche blockchain jusqu'à l'interface utilisateur :
+\begin{itemize}
+\item \textbf{Partie 1 --- Développement des Smart Contracts :} cette partie présente le contrat de jetons \code{RealEstateToken}, la gestion de l'historique des soldes (\code{ERC1155Checkpoints}) et le \code{Marketplace} d'échange de parts, ainsi que les tests et le déploiement local.
+\item \textbf{Partie 2 --- Distribution des revenus locatifs :} cette partie décrit le contrat \code{RentalIncomeDistributor}, qui reçoit les loyers, calcule les dividendes selon les soldes historiques et permet aux investisseurs de les réclamer, ainsi que ses mécanismes de sécurité et ses tests.
+\item \textbf{Partie 3 --- Interface utilisateur React :} cette partie présente la conception de l'interface web, avec la marketplace, le tableau de bord et le portefeuille de l'investisseur.
+\item \textbf{Partie 4 --- Intégration Web3 :} cette partie explique la connexion de l'interface aux contrats intelligents, grâce à MetaMask et Ethers.js, ainsi que la récupération des données de la blockchain.
+\end{itemize}
+Le rapport se termine par une conclusion générale, qui dresse le bilan du projet et présente ses perspectives, suivie d'une annexe.
+
+\chapter{Développement des Smart Contracts}
+\section{Environnement et outils}
+\begin{table}[H]\centering\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l X@{}}\toprule
+\textbf{Technologie}&\textbf{Utilisation}\\\midrule
+Solidity 0.8.39&Développement des contrats intelligents.\\
+Hardhat 3&Compilation, tests, scripts et réseau local.\\
+OpenZeppelin Contracts 5.6.1&Composants ERC-1155, ERC-20, contrôle d'accès et sécurité.\\
+TypeScript&Tests et script de déploiement.\\
+Mocha et Chai&Exécution des tests et vérification des résultats.\\
+Ethers.js&Interaction avec les contrats depuis les tests et scripts.\\
+Réseau local Hardhat&Simulation d'un réseau Ethereum, Chain ID 31337.\\
+\bottomrule\end{tabularx}\caption{Environnement de développement.}\end{table}
+\section{Choix du standard ERC-1155}
+Le standard ERC-1155 permet de gérer plusieurs catégories de jetons dans un seul contrat. Dans la plateforme, chaque bien immobilier possède un identifiant \code{propertyId}, et les unités de jetons associées représentent ses parts. Par exemple, si un bien possède 100 parts émises, un investisseur détenant 20 unités possède 20 parts sur les 100 unités en circulation. Ce choix facilite la gestion de plusieurs biens et prend en charge les transferts simples et groupés.
+\begin{table}[H]\centering\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}lXXX@{}}\toprule
+&\textbf{ERC-20}&\textbf{ERC-721}&\textbf{ERC-1155}\\\midrule
+Nature&Jetons fongibles&Jetons uniques&Fongibles ou non fongibles selon l'identifiant\\
+Plusieurs actifs&Plusieurs contrats possibles&Un jeton par actif&Plusieurs identifiants dans un contrat\\
+Fractionnement&Oui&Pas nativement&Oui, par quantité\\
+Transferts groupés&Non natif&Non natif&Oui\\\bottomrule
+\end{tabularx}\caption{Comparaison synthétique des standards.}\end{table}
+\section{Architecture des contrats}
+\code{RealEstateToken} hérite des fonctionnalités ERC-1155 enrichies par \code{ERC1155Checkpoints} et du contrôle d'accès \code{Ownable}. \code{Marketplace} utilise le contrat de jetons pour vérifier les soldes et réaliser les transferts. Le distributeur de revenus consulte l'interface historique afin de calculer les parts à distribuer.
+\begin{figure}[H]\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}
+\node[bg] (chk) at (0,3.4) {\textbf{ERC1155Checkpoints}\\Historique des soldes};
+\node[bp] (dist) at (6,3.4) {\textbf{RentalIncomeDistributor}\\Distribution des revenus};
+\node[bo] (mkt) at (-6,0) {\textbf{Marketplace}\\Annonces et échanges en ETH};
+\node[bb] (ret) at (0,0) {\textbf{RealEstateToken}\\Gestion des biens et des parts};
+\node[bgr] (mock) at (6,0) {\textbf{MockERC20}\\Jeton ERC-20 simulant les revenus locatifs};
+\draw[fl] (ret) -- node[lb,right=2pt] {hérite de} (chk);
+\draw[fl] (mkt) -- node[lb,above=2pt] {transferts\\ERC-1155} (ret);
+\draw[fl] (dist) -- node[lb,above=2pt] {lecture\\historique} (chk);
+\draw[fl] (dist) -- node[lb,right=2pt] {paiement\\de test} (mock);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Architecture fonctionnelle des contrats du projet.}\label{fig:architecture}\end{figure}
+\section{Contrat RealEstateToken}
+\subsection{Gestion des informations immobilières}
+Chaque bien possède un identifiant attribué séquentiellement, un nom, une localisation, une URI de métadonnées et un indicateur d'existence. Les métadonnées peuvent contenir une description, des photographies ou des documents hébergés hors chaîne. Cette approche limite les données conservées directement sur la blockchain.
+\subsection{Création et émission des parts}
+La création d'un bien est réservée au propriétaire du contrat. Elle vérifie notamment que le nom et la localisation ne sont pas vides, que la quantité initiale est positive et que l'adresse du détenteur initial est valide. Le contrat attribue ensuite un identifiant et émet les premières parts. Le propriétaire peut également émettre des parts supplémentaires pour un bien existant, après vérification de son existence, du bénéficiaire et de la quantité demandée.
+\subsection{Destruction des parts}
+Un investisseur peut détruire ses propres parts. Un opérateur peut également effectuer cette opération si le détenteur lui a accordé une autorisation ERC-1155. La destruction diminue le solde concerné ainsi que l'offre totale du bien.
+\subsection{Fonctions de consultation}
+Le contrat permet de récupérer les informations d'un bien, de vérifier son existence, de connaître le nombre de biens créés, de consulter les métadonnées et de lire les soldes actuels. Il expose également la quantité totale de parts actuellement en circulation.
+\section{Marketplace et échanges de parts}
+\subsection{Architecture non custodial}
+Le Marketplace adopte une architecture non custodial : lors de la création d'une annonce, les parts restent dans le portefeuille du vendeur. Le contrat enregistre les informations de l'annonce, mais ne prend pas immédiatement possession des jetons. Le vendeur doit posséder une quantité suffisante de parts et avoir autorisé le Marketplace à effectuer le transfert.
+\begin{figure}[H]\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}
+\node[bb] (v) at (-6,3.4) {\textbf{Vendeur}\\conserve ses parts};
+\node[bo] (a) at (0,3.4) {\textbf{Création d'une annonce}\\Quantité, prix, propriété};
+\node[bg] (ach) at (6,3.4) {\textbf{Acheteur}\\confirme l'achat};
+\node[bp] (ver) at (6,0) {\textbf{Vérification}\\du solde et de l'autorisation};
+\node[bg] (pay) at (0,0) {\textbf{Paiement en ETH}\\+ transfert direct};
+\draw[fl] (v) -- node[lb,above=2pt] {annonce} (a);
+\draw[fl] (a) -- node[lb,above=2pt] {consultation} (ach);
+\draw[fl] (ach) -- node[lb,right=2pt] {achat} (ver);
+\draw[fl] (ver) -- node[lb,above=2pt] {exécution} (pay);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Processus de vente dans le Marketplace non custodial.}\label{fig:marketplace}\end{figure}
+\subsection{Achat et paiement}
+Lorsqu'un acheteur acquiert les parts, le contrat vérifie la validité de l'annonce, le solde du vendeur et son autorisation. Si les conditions sont satisfaites, l'acheteur paie en ETH et les parts sont transférées directement du vendeur vers l'acheteur. Le Marketplace n'a donc pas besoin de conserver les jetons avant la vente.
+\subsection{Annulation d'une annonce}
+Le vendeur peut annuler son annonce. Comme les parts restent dans son portefeuille, aucune opération de retour n'est nécessaire. Si le vendeur transfère ses parts ou retire son autorisation après la création de l'annonce, l'achat échoue tant que les conditions ne sont plus satisfaites ; le vendeur peut alors annuler l'annonce.
+\section{Historique des soldes : ERC1155Checkpoints}
+\subsection{Motivation}
+Pour distribuer correctement les revenus locatifs, il faut connaître les parts détenues par chaque investisseur à un moment de référence. Se baser uniquement sur les soldes actuels pourrait attribuer des revenus à une personne ayant acheté des parts après la période concernée. Le mécanisme de checkpoints conserve donc l'historique des soldes et de l'offre totale.
+\subsection{Principe}
+Après chaque création, transfert ou destruction, le contrat enregistre un point de contrôle associant un numéro de bloc à une valeur. Lors d'une création, l'offre totale et le solde du bénéficiaire augmentent. Lors d'un transfert, les soldes de l'expéditeur et du destinataire sont actualisés sans modifier l'offre totale. Lors d'une destruction, le solde du détenteur et l'offre totale diminuent.
+\begin{figure}[H]\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}
+\node[bb] (b0) at (-6,3.4) {\textbf{Bloc $b$}\\A : 100 parts\\B : 0 part};
+\node[bo] (b1) at (0,3.4) {\textbf{Bloc $b+1$}\\Transfert de 30 parts};
+\node[bg] (b2) at (6,3.4) {\textbf{Après transfert}\\A : 70 parts\\B : 30 parts};
+\node[bp] (snp) at (0,0) {\textbf{Snapshot historique}\\Bloc de référence};
+\node[bg] (calc) at (6,0) {\textbf{Calcul de la distribution}\\selon les soldes historiques};
+\draw[fl] (b0) -- node[lb,above=2pt] {transaction} (b1);
+\draw[fl] (b1) -- node[lb,above=2pt] {nouveaux\\soldes} (b2);
+\draw[fl] (b1) -- node[lb,right=2pt] {consultation\\passée} (snp);
+\draw[fl] (snp) -- node[lb,above=2pt] {répartition} (calc);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Principe de conservation des soldes historiques.}\label{fig:checkpoints}\end{figure}
+\subsection{Consultation historique}
+La fonction \code{getPastBalance} permet de retrouver le solde
+d'un investisseur à un bloc passé. La fonction
+\code{getPastTotalSupply} permet de consulter l'offre totale
+de parts en circulation pour un bien à un bloc donné.
+Ces fonctions refusent les consultations portant sur le bloc
+courant ou sur un bloc futur, afin de garantir que les données
+consultées correspondent à un état historique.
+\subsection{Exemple}
+\begin{table}[H]\centering\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lrrr@{}}\toprule
+\textbf{Situation}&\textbf{Investisseur A}&\textbf{Investisseur B}&\textbf{Offre totale}\\\midrule
+Après création&100&0&100\\
+Après transfert de 30 parts&70&30&100\\\bottomrule
+\end{tabular}\caption{Exemple d'évolution des soldes.}\end{table}
+Cet exemple illustre la mise à jour des soldes après un transfert. Le mécanisme de checkpoints permet de conserver ces valeurs historiques afin que le contrat de distribution puisse déterminer les parts détenues par chaque investisseur au bloc de référence
+\section{Tests et validation}
+Les tests ont été réalisés avec Hardhat, Mocha et Chai. Les tests unitaires de \code{RealEstateToken} vérifient la création des biens, l'émission, les transferts, la destruction, les autorisations et les consultations historiques. Les tests du Marketplace vérifient les annonces, les achats, les paiements, les annulations et les cas où le vendeur ne dispose plus des parts nécessaires ou a retiré son autorisation.
+\begin{table}[H]\centering\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{.8\textwidth}{@{}l r@{}}\toprule
+\textbf{Suite}&\textbf{Tests réussis}\\\midrule
+RealEstateToken&21\\
+Marketplace&22\\
+Integration&1\\
+IntegrationFull&1\\\midrule
+\textbf{Total}&\textbf{45}\\\bottomrule
+\end{tabularx}\caption{Résultats des tests exécutés.}\label{tab:tests}\end{table}
+L'exécution complète a abouti à 45 tests réussis. Le test d'intégration complet déploie les contrats, crée un bien de 100 parts, met 20 parts en vente, réalise l'achat, puis effectue deux distributions de revenus. Après l'achat, le vendeur détient 80 parts et l'acheteur 20. Pour deux distributions de 1 000 unités chacune, le vendeur réclame 1 800 unités au total et l'acheteur 200 unités. Ce scénario vérifie que les distributions successives tiennent compte des soldes historiques.
+
+\subsection{Captures d'écran des tests}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{test_token.png}
+    \caption{Exécution des tests du contrat RealEstateToken (21 tests).}
+    \label{fig:test-token}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{test_marketplace.png}
+    \caption{Exécution des tests du contrat Marketplace (22 tests).}
+    \label{fig:test-marketplace}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{test_integration.png}
+    \caption{Exécution des tests d'intégration.}
+    \label{fig:test-integration}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{test_complete.png}
+    \caption{Exécution complète de la suite de tests (45 tests réussis).}
+    \label{fig:test-complete}
+\end{figure}
+
+
+\section{Déploiement local}
+Les contrats ont été déployés sur le réseau local Hardhat, dont le Chain ID est 31337. Le script déploie successivement \code{RealEstateToken}, \code{MockERC20}, \code{Marketplace} et \code{RentalIncomeDistributor}. Les adresses sont enregistrées dans le fichier \code{deployedAddresses.json} pour faciliter l'intégration.
+\begin{table}[H]\centering\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l X@{}}\toprule
+\textbf{Contrat}&\textbf{Adresse locale}\\\midrule
+RealEstateToken&\code{0x5FbDB2315678afecb367f032d93F642f64180aa3}\\
+MockERC20&\code{0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512}\\
+Marketplace&\code{0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0}\\
+RentalIncomeDistributor&\code{0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9}\\\bottomrule
+\end{tabularx}\caption{Adresses obtenues lors du déploiement local.}\end{table}
+Ces adresses sont propres à l'instance locale utilisée et peuvent changer si le réseau est réinitialisé. Elles ne correspondent pas à un déploiement sur Ethereum Mainnet.
+\section{Sécurité, limites et améliorations}
+Les contrats intègrent des contrôles d'accès, des validations d'entrées, les mécanismes d'autorisation ERC-1155 et des vérifications de disponibilité des parts avant l'achat. Le Marketplace utilise également une protection contre la réentrance. Les bibliothèques OpenZeppelin fournissent des implémentations standard éprouvées.
+Le projet reste un prototype académique. Des améliorations seraient nécessaires avant une utilisation réelle : plafonnement de l'émission par bien, gestion des rôles ou portefeuille multisignature, vérifications d'identité et de conformité, extension de la couverture des tests et audit de sécurité indépendant.
+%% ============================================================
+%%  PARTIE MEMBRE 2 — Distribution des revenus locatifs
+%%  À coller dans main.tex À LA PLACE de :
+%%    \chapter{Distribution des revenus locatifs (Membre 2)}
+%%    \espacereserve{le Membre 2}
+%%  Images à déposer dans images/ (voir noms ci-dessous : m2_*.png)
+%% ============================================================
+\chapter{Distribution des revenus locatifs}
+\section{Introduction}
+Répartir les loyers d'un bien entre plusieurs investisseurs est une opération délicate lorsque les parts peuvent être échangées à tout moment. Il faut déterminer qui détenait quelles parts au moment du versement, calculer des montants exacts sans dépasser la somme disponible, et empêcher qu'un même investisseur soit payé deux fois ou qu'un compte non autorisé intervienne.
+
+Cette partie montre comment ces difficultés ont été traitées. Elle commence par le rôle du module et son architecture, puis détaille le dépôt des loyers, le calcul et la réclamation des dividendes. Elle présente ensuite les mécanismes de sécurité et les tests réalisés, et se termine par les limites du module et les améliorations possibles.
+\section{Rôle du module}
+Ce module permet de répartir automatiquement les revenus locatifs d'un bien entre ses investisseurs, proportionnellement au nombre de parts ERC-1155 détenues. Il repose sur un contrat intelligent unique, \code{RentalIncomeDistributor}, qui assure cinq fonctions :
+\begin{itemize}
+\item le développement du système de distribution des revenus locatifs ;
+\item le calcul automatique des revenus selon les jetons détenus ;
+\item le dépôt des loyers ;
+\item la réclamation des dividendes (\emph{claim}) ;
+\item les tests de la distribution.
+\end{itemize}
+Le module a été développé de manière indépendante, à l'aide de contrats simulés (\code{MockERC20} pour le moyen de paiement et \code{MockERC1155} pour les parts). Il s'intègre ensuite au contrat de jetons \code{RealEstateToken} à travers l'interface \code{IERC1155Checkpoints}, qui n'exige que deux fonctions : \code{getPastBalance} et \code{getPastTotalSupply}.
+
+\section{Environnement et fichiers développés}
+Le module a été développé avec Solidity 0.8.24, Hardhat 2, OpenZeppelin Contracts 5.6.1, ainsi que JavaScript, Mocha, Chai et Ethers.js pour les tests.
+\begin{table}[H]\centering\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l X@{}}\toprule
+\textbf{Fichier}&\textbf{Rôle}\\\midrule
+\code{RentalIncomeDistributor.sol}&Contrat principal : dépôt, calcul et réclamation des dividendes.\\
+\code{IERC1155Checkpoints.sol}&Interface de lecture de l'historique des soldes (implémentée par \code{RealEstateToken}).\\
+\code{MockERC20.sol}, \code{MockERC1155.sol}&Contrats simulés pour les tests.\\
+\code{ReentrancyMocks.sol}&Jeton malveillant et contrat attaquant pour tester la réentrance.\\
+\code{RentalIncomeDistributor.test.js}&14 tests fonctionnels.\\
+\code{Reentrancy.test.js}&2 tests de sécurité.\\\bottomrule
+\end{tabularx}\caption{Fichiers développés pour le module de distribution.}\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.55\textwidth]{O1.png}
+    \caption{Arborescence du module de distribution dans VS Code.}
+    \label{fig:m2-arbo}
+\end{figure}
+
+\section{Architecture du contrat}
+Le contrat \code{RentalIncomeDistributor} hérite de trois contrats OpenZeppelin :
+\begin{itemize}
+\item \code{AccessControl} : gestion des rôles et des autorisations ;
+\item \code{ReentrancyGuard} : protection contre les attaques par réentrance ;
+\item \code{Pausable} : suspension d'urgence des opérations.
+\end{itemize}
+Il utilise également \code{SafeERC20} pour sécuriser les transferts du jeton de paiement et \code{Math.mulDiv} pour le calcul des parts. Le constructeur reçoit l'adresse de l'administrateur, celle du contrat de jetons ERC-1155 et celle du jeton de paiement ERC-20 ; ces deux dernières sont immuables.
+
+Chaque dépôt de loyer crée une \emph{distribution} indépendante, enregistrée dans la structure \code{Distribution} :
+\begin{table}[H]\centering\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l X@{}}\toprule
+\textbf{Champ}&\textbf{Signification}\\\midrule
+\code{propertyId}&Identifiant du bien concerné.\\
+\code{totalAmount}&Montant total déposé.\\
+\code{totalEligible}&Nombre total de parts du bien au bloc de référence.\\
+\code{snapshotBlock}&Bloc auquel les soldes sont lus.\\
+\code{timestamp}&Date du dépôt.\\
+\code{totalClaimed}&Montant déjà réclamé par les investisseurs.\\\bottomrule
+\end{tabularx}\caption{Structure \code{Distribution}.}\end{table}
+
+
+\begin{figure}[H]\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}
+\node[bb] (dep) at (-6,3.6) {\textbf{Déposant}\\rôle \code{DEPOSITOR\_ROLE}};
+\node[bo] (adm) at (0,3.6) {\textbf{Administrateur}\\rôles, \code{pause()}, \code{unpause()}};
+\node[bg] (inv) at (6,3.6) {\textbf{Investisseur}\\détenteur de parts};
+\node[bp] (dist) at (0,0) {\textbf{RentalIncomeDistributor}\\dépôt, calcul, réclamation};
+\node[bb] (nft) at (-6,-3.6) {\textbf{RealEstateToken}\\(\code{ERC1155Checkpoints}) soldes historiques};
+\node[bgr] (pay) at (6,-3.6) {\textbf{Jeton ERC-20}\\paiement des revenus};
+\draw[fl] (dep) -- node[lb,midway] {\code{depositRentalIncome}} (dist);
+\draw[fl] (adm) -- node[lb,midway] {gestion} (dist);
+\draw[fl] (inv) -- node[lb,midway] {\code{claimDividend}} (dist);
+\draw[fl] (dist) -- node[lb,midway] {\code{getPastBalance}\\\code{getPastTotalSupply}} (nft);
+\draw[fl] (dist) -- node[lb,midway] {transferts\\(\code{SafeERC20})} (pay);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Architecture du module de distribution et interactions avec les autres contrats.}\label{fig:m2-archi}\end{figure}
+La figure~\ref{fig:m2-archi} présente l'architecture du module. Le contrat \code{RentalIncomeDistributor} est au centre : le déposant y verse les loyers, l'administrateur gère les rôles et la suspension, et les investisseurs y réclament leurs dividendes. Pour calculer les parts, le contrat consulte l'historique des soldes de \code{RealEstateToken}. Il verse ensuite les revenus à l'aide du jeton ERC-20 de paiement.
+\section{Principe de fonctionnement du distributeur}
+\begin{figure}[H]\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}
+\node[bb] (dep) at (-6,0) {\textbf{Dépôt du loyer}\\\code{depositRentalIncome}};
+\node[bp] (snp) at (0,0) {\textbf{Snapshot}\\bloc précédent, offre totale figée};
+\node[bg] (clm) at (6,0) {\textbf{Réclamation}\\\code{claimDividend}};
+\draw[fl] (dep) -- node[lb,above=2pt] {enregistre} (snp);
+\draw[fl] (snp) -- node[lb,above=2pt] {calcul\\proportionnel} (clm);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Principe de fonctionnement du distributeur.}\label{fig:m2-flux}\end{figure}
+La figure~\ref{fig:m2-flux} résume le fonctionnement du distributeur. Lors du dépôt d'un loyer, le contrat fige l'état des parts au dernier bloc miné (snapshot) et enregistre la distribution. Lors de la réclamation, chaque investisseur reçoit sa part, calculée proportionnellement à ses parts à ce bloc. Les transferts de parts effectués après le dépôt n'ont donc aucun effet sur cette distribution.
+\section{Dépôt des revenus locatifs}
+La fonction \code{depositRentalIncome(propertyId, amount)} permet de déposer les loyers d'un bien. Elle est réservée aux comptes disposant du rôle \code{DEPOSITOR\_ROLE} et ne fonctionne pas lorsque le contrat est suspendu. Le dépôt s'effectue en plusieurs étapes :
+\begin{enumerate}
+\item vérification que le montant est strictement positif ;
+\item détermination du bloc de référence (\code{block.number - 1}), puis lecture de l'offre totale de parts du bien à ce bloc ; le dépôt est refusé si le bien n'a aucune part en circulation ;
+\item transfert du jeton de paiement vers le contrat, avec vérification que le montant réellement reçu est égal au montant demandé (ce qui rejette notamment les jetons prélevant des frais de transfert) ;
+\item création de la distribution, enregistrement dans la liste des distributions du bien et émission de l'événement \code{RentalIncomeDeposited}.
+\end{enumerate}
+Le dépôt utilise le dernier bloc déjà miné comme référence : cet état ne peut plus être modifié par personne, pas même par une transaction située dans le bloc courant. Les transferts de parts effectués après le dépôt n'influencent donc pas la distribution créée. L'appelant doit avoir autorisé (\code{approve}) le contrat à prélever le montant.
+
+
+
+\section{Calcul automatique des dividendes}
+La part d'un investisseur est calculée à partir de son solde de parts au bloc de référence :
+\begin{equation}
+\text{Dividende}_i=\frac{\text{Parts}_i}{\text{Parts totales}}\times \text{Revenus déposés}
+\end{equation}
+Le calcul est réalisé par la fonction interne \code{\_compute}, qui utilise \code{Math.mulDiv(solde, montant, offreTotale)}. Cette fonction effectue la multiplication avant la division, sans risque de dépassement, et arrondit à l'entier inférieur. La somme des parts versées ne dépasse donc jamais le montant déposé.
+
+\begin{table}[H]\centering\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lrr@{}}\toprule
+\textbf{Investisseur}&\textbf{Parts}&\textbf{Dividende (sur 10\,000 DH)}\\\midrule
+A&10&1\,000 DH\\
+B&30&3\,000 DH\\
+C&60&6\,000 DH\\\midrule
+\textbf{Total}&\textbf{100}&\textbf{10\,000 DH}\\\bottomrule
+\end{tabular}\caption{Exemple de distribution proportionnelle.}\end{table}
+
+La fonction \code{getPendingDividend} permet à un investisseur de consulter le montant qu'il peut encore réclamer ; elle renvoie 0 si la réclamation a déjà été faite. Comme les soldes sont lus à un bloc passé, un investisseur conserve ses droits sur une distribution même s'il vend ses parts ensuite, et un nouvel acheteur ne reçoit rien sur les distributions antérieures à son achat.
+
+
+
+\section{Réclamation des dividendes}
+La fonction \code{claimDividend(propertyId, distributionId)} permet à un investisseur de récupérer sa part. Elle procède ainsi :
+\begin{enumerate}
+\item vérification que la distribution existe et correspond bien au bien indiqué ;
+\item vérification que l'investisseur n'a pas déjà réclamé cette distribution ;
+\item calcul du montant dû ; la réclamation est refusée si ce montant est nul (par exemple pour un compte qui ne détenait aucune part) ;
+\item mise à jour de l'état : l'investisseur est marqué comme ayant réclamé et le total réclamé est incrémenté ;
+\item transfert du montant à l'investisseur, puis émission de l'événement \code{DividendClaimed}.
+\end{enumerate}
+L'état est modifié avant le transfert (principe \emph{checks-effects-interactions}) et la fonction est protégée par \code{nonReentrant}. Chaque investisseur ne peut réclamer qu'une seule fois par distribution, mais peut réclamer séparément chacune des distributions d'un bien.
+
+
+\section{Rôles, suspension et consultation}
+\subsection{Gestion des autorisations}
+Deux rôles sont utilisés. Le rôle \code{DEFAULT\_ADMIN\_ROLE} permet d'accorder ou de retirer des rôles et de suspendre le contrat ; le rôle \code{DEPOSITOR\_ROLE} autorise le dépôt de loyers. L'administrateur reçoit les deux rôles à la création du contrat. Les fonctions \code{pause()} et \code{unpause()}, réservées à l'administrateur, suspendent ou réactivent les dépôts et les réclamations.
+
+
+
+\subsection{Fonctions de consultation}
+Le contrat expose plusieurs fonctions de lecture destinées à l'interface et à l'intégration Web3 :
+\begin{itemize}
+\item \code{getDistribution} : informations d'une distribution ;
+\item \code{getPropertyDistributions} : liste des distributions d'un bien ;
+\item \code{getPendingDividend} : montant réclamable pour une distribution ;
+\item \code{getTotalPendingDividends} : total réclamable par un investisseur sur toutes les distributions d'un bien ;
+\item \code{hasClaimed} : indique si un investisseur a déjà réclamé une distribution.
+\end{itemize}
+
+
+
+\section{Mécanismes de sécurité}
+\begin{table}[H]\centering\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}l X@{}}\toprule
+\textbf{Risque}&\textbf{Protection mise en place}\\\midrule
+Dépôt par un compte non autorisé&\code{AccessControl} et rôle \code{DEPOSITOR\_ROLE}.\\
+Réentrance&\code{ReentrancyGuard} sur le dépôt et la réclamation, et mise à jour de l'état avant le transfert.\\
+Double réclamation&Table \code{\_claimed} par distribution et par investisseur.\\
+Transfert de jetons défaillant&\code{SafeERC20} et contrôle du montant réellement reçu.\\
+Dépassement ou erreur de calcul&Solidity 0.8 et \code{Math.mulDiv}, avec arrondi à l'inférieur.\\
+Manipulation par transfert de parts&Soldes lus à un bloc passé (snapshot).\\
+Incident&Suspension par \code{Pausable}.\\\bottomrule
+\end{tabularx}\caption{Risques et protections du contrat.}\end{table}
+
+\section{Tests et résultats}
+Les tests automatisés ont été écrits avec Hardhat, Mocha, Chai et Ethers.js. Ils utilisent \code{MockERC1155}, qui reproduit le contrat de jetons avec l'historique des soldes, et \code{MockERC20} pour simuler le paiement des loyers. Les tests couvrent les cas nominaux et les cas d'erreur : 14 tests fonctionnels et 2 tests de réentrance, soit 16 scénarios.
+
+\begin{table}[H]\centering\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}r l X@{}}\toprule
+\textbf{N°}&\textbf{Scénario testé}&\textbf{Résultat attendu}\\\midrule
+1&Distribution normale (10\,000 DH)&1\,000, 3\,000 et 6\,000 DH selon les parts.\\
+2&Double réclamation&Seconde réclamation refusée.\\
+3&Transfert après dépôt&Le vendeur conserve ses droits, l'acheteur ne reçoit rien.\\
+4&Distributions multiples&Chaque distribution utilise son propre snapshot.\\
+5&Arrondis&Les paiements ne dépassent pas le dépôt (99 versés sur 100).\\
+6&Dépôt non autorisé et entrées invalides&Transaction refusée (rôle, montant nul, bien sans parts, distribution inexistante).\\
+7&Distribution d'un autre bien&Réclamation refusée.\\
+8&Rôles et suspension&Accès contrôlé, réclamations bloquées pendant la pause.\\
+9&Historique des soldes&Soldes passés corrects, consultation future refusée.\\
+10&Investisseur sans part&Aucun dividende, réclamation refusée.\\
+11&Réclamations indépendantes&Montants corrects et totaux cohérents.\\
+12&Dépôt après transfert&Les nouveaux détenteurs sont rémunérés.\\
+13&Échec du paiement&Aucune distribution enregistrée.\\
+14&Réclamation de la part d'autrui&Réclamation refusée.\\
+15&Réentrance pendant la réclamation&Seconde réclamation bloquée, paiement unique.\\
+16&Réclamation honnête après l'attaque&Part intacte et versée en totalité.\\\bottomrule
+\end{tabularx}\caption{Scénarios de test du module de distribution.}\label{tab:m2-tests}\end{table}
+
+%% >>> À COMPLÉTER APRÈS \code{npm test} : remplacer XX par le nombre réel de tests réussis <<<
+L'exécution de la commande \code{npm test} a abouti à \textbf{16} tests réussis sur 16 et aucun échec (figure~\ref{fig:m2-tests}). Le test de distribution vérifie qu'un dépôt de 10\,000 DH est réparti en 1\,000, 3\,000 et 6\,000 DH entre trois investisseurs détenant 10, 30 et 60 parts. Le test de snapshot vérifie qu'un transfert effectué après le dépôt ne modifie pas les droits de l'ancien détenteur. Enfin, le test de réentrance utilise un jeton malveillant qui rappelle le contrat pendant le paiement : la seconde réclamation est rejetée et l'investisseur n'est payé qu'une fois.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{O3.jpeg}
+    \caption{Compilation réussie des contrats (\code{npm run compile}).}
+    \label{fig:m2-compile}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{O2.jpeg}
+    \caption{Résultat des tests automatisés du module de distribution (\code{npm test}).}
+    \label{fig:m2-tests}
+\end{figure}
+
+\section{Intégration, limites et améliorations}
+Le distributeur est déployé avec les autres contrats sur le réseau local Hardhat (voir la section sur le déploiement local). Il lit l'historique des soldes à travers l'interface \code{IERC1155Checkpoints}, que le contrat \code{RealEstateToken} implémente grâce à \code{ERC1155Checkpoints}.
+
+Le module reste un prototype et présente plusieurs limites :
+\begin{itemize}
+\item le moyen de paiement est un jeton ERC-20 simulé ; un déploiement réel nécessiterait le choix d'un jeton adapté ;
+\item l'arrondi à l'inférieur peut laisser de petites sommes non distribuées dans le contrat ;
+\item aucune politique n'est prévue pour les sommes jamais réclamées ;
+\item le rôle de déposant est attribué par l'administrateur, sans multisignature.
+\end{itemize}
+Les améliorations possibles sont la gestion des sommes non réclamées et des reliquats d'arrondi, l'optimisation de la consommation de gaz, le déploiement sur un réseau de test Ethereum et un audit de sécurité indépendant.
+
+\section{Conclusion}
+Ce module a permis de réaliser la distribution automatisée des revenus locatifs. Le contrat \code{RentalIncomeDistributor} reçoit les loyers de chaque bien, calcule les dividendes proportionnellement aux parts détenues à un bloc de référence et permet à chaque investisseur de les réclamer une seule fois par distribution. L'utilisation de soldes historiques garantit une répartition équitable, même si les parts sont transférées après le dépôt.
+
+La sécurité a été prise en compte grâce au contrôle des accès, à la protection contre la réentrance, à la sécurisation des transferts et à la possibilité de suspendre le contrat. Ces choix ont été vérifiés par 16 tests automatisés, dont une attaque par réentrance. Le module reste un prototype : il doit encore être intégré à la plateforme complète et complété par une politique de gestion des fonds non réclamés, avant tout usage réel.
+\chapter{Interface utilisateur React (Membre 3)}
+\espacereserve{le Membre 3}
+% =====================================================================
+%  Chapitre : Intégration Web3
+%  Packages nécessaires dans le préambule : graphicx (et inputenc/fontenc
+%  si le document n'est pas compilé en XeLaTeX/LuaLaTeX).
+%  Les captures sont dans : images/web3/ (14 fichiers PNG)
+%  Si une capture est absente, un cadre « Capture à insérer » s'affiche
+%  à sa place : le document compile quand même.
+% =====================================================================
+
+% ---------- Macros de figures (peuvent être déplacées dans le préambule) ----------
+\providecommand{\mqdir}{images/}
+
+% Image seule (avec cadre de remplacement si le fichier est absent)
+\providecommand{\mqimg}[2]{%
+  \IfFileExists{\mqdir #1}{%
+    \includegraphics[width=#2,height=0.4\textheight,keepaspectratio]{\mqdir #1}}{%
+    \fbox{\parbox[c][4cm][c]{0.9\linewidth}{\centering\small
+      Capture à insérer :\\\texttt{\detokenize{#1}}}}}}
+
+% Figure simple : fichier, largeur (fraction de la ligne), légende, étiquette
+\providecommand{\mqcapture}[4]{%
+  \begin{figure}[!htbp]\centering
+    \mqimg{#1}{#2\linewidth}
+    \caption{#3}\label{#4}
+  \end{figure}}
+
+% Figure double : fichier 1, fichier 2, sous-légende 1, sous-légende 2, légende, étiquette
+\providecommand{\mqdouble}[6]{%
+  \begin{figure}[!htbp]\centering
+    \begin{minipage}[t]{0.485\linewidth}\centering
+      \mqimg{#1}{\linewidth}\\[3pt]{\small #3}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.485\linewidth}\centering
+      \mqimg{#2}{\linewidth}\\[3pt]{\small #4}
+    \end{minipage}
+    \caption{#5}\label{#6}
+  \end{figure}}
+
+% =====================================================================
+\chapter{Intégration Web3}
+\label{chap:web3}
+
+% Les noms de fonctions en \texttt ne se coupent pas : on assouplit la césure.
+\sloppy
+
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+
+Une application immobilière décentralisée n'est utilisable que si son
+interface communique de manière fiable avec la blockchain. Ce chapitre
+présente l'intégration Web3 du projet, qui relie l'interface React aux
+smart contracts au moyen de la bibliothèque Ethers.js et du portefeuille
+MetaMask.
+
+Il décrit d'abord les objectifs, les technologies, l'architecture et
+l'environnement de développement. Il détaille ensuite la connexion du
+portefeuille, la lecture des données, les transactions et la gestion des
+erreurs. Il se termine par les tests, les problèmes corrigés et les
+limites de la solution.
+
+\section{Objectifs}
+
+L'intégration Web3 couvre cinq points :
+
+\begin{itemize}
+  \item l'intégration de MetaMask ;
+  \item la connexion de React à Ethereum avec Ethers.js ;
+  \item l'intégration des smart contracts avec le frontend ;
+  \item la récupération et l'affichage des données de la blockchain ;
+  \item la participation aux tests globaux et au déploiement.
+\end{itemize}
+
+Le résultat est une application où chaque opération métier (création d'un
+bien, publication d'une annonce, achat de parts, dépôt de loyers,
+réclamation de dividendes) s'exécute depuis l'interface, signée dans
+MetaMask et enregistrée sur la blockchain. L'ensemble a été validé sur un
+réseau local Hardhat, avec les quatre contrats du projet :
+\texttt{RealEstateToken}, \texttt{Marketplace},
+\texttt{RentalIncomeDistributor} et \texttt{MockERC20}.
+\newpage
+\section{Technologies utilisées}
+
+\begin{table}[!htbp]
+\centering\small\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|p{0.27\textwidth}|p{0.62\textwidth}|}
+\hline
+\textbf{Technologie} & \textbf{Utilisation} \\ \hline
+Ethers.js v6 & Lecture des contrats, envoi des transactions, formatage des montants (wei, ETH, MRI). \\ \hline
+MetaMask & Portefeuille du navigateur : autorisation du site, signature des transactions, changement de réseau (interface EIP-1193). \\ \hline
+Hardhat 3 & Nœud blockchain local (chaîne 31337), compilation et déploiement des contrats. \\ \hline
+React 18 et Vite & Interface utilisateur et serveur de développement. \\ \hline
+ABI JSON & Description des fonctions des contrats, stockée dans \texttt{src/contracts/abi/}. \\ \hline
+\end{tabular}
+\caption{Technologies de la couche d'intégration.}
+\label{tab:web3-techno}
+\end{table}
+
+\section{Architecture de l'intégration}
+
+\subsection{Une couche de services unique}
+
+Pour que l'interface puisse être développée sans dépendre de la
+blockchain, l'intégration repose sur une couche de services avec une
+façade unique, \texttt{src/services/index.js}. Les composants et les pages
+n'importent que cette façade : aucun nom de fonction de contrat, aucune
+ABI et aucune adresse n'apparaît dans les composants. La variable
+\texttt{VITE\_USE\_MOCKS} choisit l'implémentation :
+\texttt{true} pour des données simulées en mémoire, \texttt{false} pour
+les services réels décrits dans ce chapitre. Les deux implémentations
+exposent les mêmes fonctions, ce qui a permis de brancher la blockchain
+sans modifier les pages.
+
+\begin{figure}[!htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{c}
+\fbox{\parbox{0.62\textwidth}{\centering Pages et composants React}}\\
+$\downarrow$\\
+\fbox{\parbox{0.62\textwidth}{\centering Hooks (\texttt{useWallet}, \texttt{useProperties}, \texttt{usePortfolio}, \texttt{useIncome})}}\\
+$\downarrow$\\
+\fbox{\parbox{0.62\textwidth}{\centering Façade \texttt{services/index.js}}}\\
+$\downarrow$\\
+\fbox{\parbox{0.62\textwidth}{\centering \texttt{walletService}, \texttt{propertyService}, \texttt{incomeService}}}\\
+$\downarrow$\\
+\fbox{\parbox{0.62\textwidth}{\centering \texttt{web3Core} (fournisseur, signataire, contrats, transactions, erreurs)}}\\
+$\downarrow$\\
+\fbox{\parbox{0.62\textwidth}{\centering Ethers.js v6}}\\
+$\downarrow$\\
+\fbox{\parbox{0.62\textwidth}{\centering MetaMask (signature) et nœud RPC (lecture)}}\\
+$\downarrow$\\
+\fbox{\parbox{0.62\textwidth}{\centering Smart contracts sur Hardhat}}
+\end{tabular}
+\caption{Chaîne d'appels entre l'interface et la blockchain.}
+\label{fig:web3-architecture}
+\end{figure}
+\newpage
+\subsection{Fichiers de la couche d'intégration}
+
+\begin{table}[!htbp]
+\centering\small\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|p{0.27\textwidth}|p{0.62\textwidth}|}
+\hline
+\textbf{Fichier} & \textbf{Rôle} \\ \hline
+\texttt{web3Core.js} & Fournisseur de lecture, signataire MetaMask, adresses et instances des contrats, envoi d'une transaction avec attente de confirmation (\texttt{sendAndWait}), recherche d'un événement dans un reçu, traduction des erreurs, validation des saisies. \\ \hline
+\texttt{walletService.js} & Connexion et déconnexion, réseau attendu, changement de réseau, écoute des événements du portefeuille, détection du rôle administrateur, création de MRI de test. \\ \hline
+\texttt{propertyService.js} & Biens, annonces, achats, publication, portefeuille, administration (contrats \texttt{RealEstateToken} et \texttt{Marketplace}). \\ \hline
+\texttt{incomeService.js} & Autorisation du token, dépôt de loyers, historique des distributions, revenus à réclamer, réclamation (contrats \texttt{RentalIncomeDistributor} et \texttt{MockERC20}). \\ \hline
+\texttt{contractNames.js} & Noms des fonctions et événements de chaque contrat, en un seul endroit. \\ \hline
+\texttt{errors.js} & Codes d'erreur et messages en français. \\ \hline
+\texttt{ipfs.js} & Lecture des métadonnées d'un bien (\texttt{ipfs://}, \texttt{https://}, \texttt{data:}). \\ \hline
+\texttt{\_\_mocks\_\_/} & Services simulés pour le mode démonstration. \\ \hline
+\end{tabular}
+\caption{Organisation du dossier \texttt{src/services/}.}
+\label{tab:web3-fichiers}
+\end{table}
+
+\subsection{Correspondance avec les contrats}
+
+\begin{table}[!htbp]
+\centering\small\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|p{0.24\textwidth}|p{0.66\textwidth}|}
+\hline
+\textbf{Contrat} & \textbf{Fonctions appelées par le frontend} \\ \hline
+\texttt{RealEstateToken} & \texttt{createProperty}, \texttt{getProperty}, \texttt{getPropertyCount}, \texttt{propertyExists}, \texttt{getCurrentTotalSupply}, \texttt{balanceOf}, \texttt{owner}, \texttt{setApprovalForAll}, \texttt{isApprovedForAll} \\ \hline
+\texttt{Marketplace} & \texttt{createListing}, \texttt{buyShares}, \texttt{cancelListing}, \texttt{getActiveListingIds}, \texttt{getListing} \\ \hline
+\texttt{Rental\allowbreak Income\allowbreak Distributor} & \texttt{depositRentalIncome}, \texttt{claimDividend}, \texttt{getPendingDividend}, \texttt{hasClaimed}, \texttt{hasRole}, \texttt{DEPOSITOR\_ROLE}, \texttt{paused} \\ \hline
+\texttt{MockERC20} (MRI) & \texttt{approve}, \texttt{allowance}, \texttt{balanceOf}, \texttt{mint} \\ \hline
+\end{tabular}
+\caption{Fonctions des contrats utilisées par l'interface.}
+\label{tab:web3-fonctions}
+\end{table}
+
+\section{Environnement de développement}
+
+\subsection{Nœud local et déploiement}
+
+L'environnement de test fonctionne avec trois terminaux : un nœud Hardhat
+(\texttt{npx hardhat node}) qui fournit vingt comptes de test dotés de
+10\,000~ETH fictifs, le script de déploiement
+(\texttt{scripts/deploy.ts}) et le serveur de développement du frontend.
+Sur un nœud vierge, les adresses des contrats sont toujours les mêmes, ce
+qui permet de les écrire une fois dans le fichier de configuration.
+
+\begin{table}[!htbp]
+\centering\small\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Contrat} & \textbf{Adresse (réseau local)} \\ \hline
+\texttt{RealEstateToken} & \texttt{0x5FbDB2315678afecb367f032d93F642f64180aa3} \\ \hline
+\texttt{MockERC20} (MRI) & \texttt{0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512} \\ \hline
+\texttt{Marketplace} & \texttt{0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0} \\ \hline
+\texttt{RentalIncomeDistributor} & \texttt{0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9} \\ \hline
+\end{tabular}
+\caption{Adresses obtenues après le déploiement sur le nœud local.}
+\label{tab:web3-adresses}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{minipage}{0.92\linewidth}
+\footnotesize
+\begin{verbatim}
+Adresse du deployer : 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+Chain ID : 31337
+RealEstateToken         : 0x5FbDB2315678afecb367f032d93F642f64180aa3
+MockERC20               : 0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512
+Marketplace             : 0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0
+RentalIncomeDistributor : 0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9
+\end{verbatim}
+\end{minipage}
+\caption{Extrait de la sortie du script de déploiement sur le nœud Hardhat local.}
+\label{fig:web3-deploiement}
+\end{figure}
+\newpage
+Les adresses affichées par le déploiement ont été comparées à celles du
+fichier \texttt{.env} du frontend : elles sont identiques
+(figure~\ref{fig:web3-deploiement}).
+
+\subsection{Configuration du frontend}
+
+Le fichier \texttt{frontend/.env} contient l'identifiant de la chaîne
+(\texttt{VITE\_CHAIN\_ID=31337}), l'adresse du nœud RPC
+(\texttt{http://127.0.0.1:8545}), les quatre adresses de contrats et
+\texttt{VITE\_USE\_MOCKS=false}. Seules des valeurs publiques y figurent :
+les variables préfixées par \texttt{VITE\_} sont visibles dans le
+navigateur, aucune clé privée n'y est stockée. Le passage à un réseau de
+test public comme Sepolia demande uniquement de changer ces variables.
+
+\subsection{Configuration de MetaMask}
+
+Le réseau « Hardhat Local » a été ajouté manuellement
+(RPC \texttt{http://127.0.0.1:8545}, chaîne 31337, symbole ETH), puis deux
+comptes de test ont été importés : un compte administrateur
+(\emph{Admin~(\#0)}, déployeur des contrats) et un compte investisseur
+(\emph{Investisseur~(\#1)}).
+
+\mqcapture{fig02_metamask_reseau.png}{0.95}{Ajout du réseau Hardhat Local dans MetaMask (RPC \texttt{127.0.0.1:8545}, chaîne 31337).}{fig:web3-metamask-config}
+
+MetaMask affiche des avertissements car l'identifiant 31337 est partagé
+par d'autres réseaux de test ; ils sont sans conséquence. Le réseau
+propose aussi un second serveur RPC public, qu'il faut écarter pour
+conserver \texttt{127.0.0.1:8545}. Le solde du compte administrateur
+(environ 9\,999,99~ETH) correspond aux 10\,000~ETH de départ moins le gaz
+du déploiement, ce qui confirme qu'il s'agit bien du déployeur.
+
+\section{Intégration de MetaMask}
+
+\subsection{Connexion du portefeuille}
+
+Au clic sur « Connecter mon wallet », le site demande l'autorisation
+d'accéder au compte via l'interface EIP-1193 de MetaMask. La fenêtre de
+MetaMask liste les droits demandés : consulter l'adresse et les soldes,
+envoyer des demandes de transaction, mais sans pouvoir transférer des
+fonds sans accord de l'utilisateur.
+
+
+Une fois connecté, le site affiche l'adresse raccourcie, le solde en MRI
+et le réseau détecté (figure~\ref{fig:web3-wallet}). Le menu
+« Administration » n'apparaît que pour un compte administrateur.
+
+\mqcapture{fig05_wallet_connecte.png}{0.5}{Portefeuille connecté : adresse, réseau Hardhat Local, solde en MRI et création de MRI de test.}{fig:web3-wallet}
+
+\subsection{Détection du rôle administrateur}
+
+La fonction \texttt{isAdmin} de \texttt{walletService} considère qu'un
+compte est administrateur s'il est le propriétaire du contrat
+\texttt{RealEstateToken} (\texttt{owner()}) ou s'il possède le rôle
+\texttt{DEPOSITOR\_ROLE} sur \texttt{RentalIncomeDistributor}
+(\texttt{hasRole}). Le résultat pilote l'affichage de la page
+d'administration (section~\ref{sec:web3-erreurs}).
+
+\subsection{Réseau attendu et changement de réseau}
+
+L'application exige le réseau défini par \texttt{VITE\_CHAIN\_ID}. Si le
+portefeuille est connecté à un autre réseau, une bannière « Mauvais
+réseau » s'affiche et le bouton « Changer de réseau » appelle
+\texttt{switchToExpectedNetwork}, qui envoie
+\texttt{wallet\_switchEthereumChain} puis, si le réseau est inconnu de
+MetaMask (code 4902), \texttt{wallet\_addEthereumChain}. La fonction
+\texttt{subscribeToWalletEvents} écoute \texttt{accountsChanged} et
+\texttt{chainChanged} : un changement de compte ou de réseau dans
+MetaMask est répercuté immédiatement dans l'interface.
+
+\mqcapture{fig06_mauvais_reseau.png}{0.95}{Bannière « Mauvais réseau » lorsque le portefeuille est sur Sepolia, avec le bouton « Changer de réseau ».}{fig:web3-reseau}
+
+Un point a été observé lors des tests : dans MetaMask, le filtre qui
+choisit le réseau affiché dans la liste des jetons et le réseau utilisé
+par le site connecté sont deux réglages distincts. Seul le second
+déclenche la bannière.
+
+\subsection{Déconnexion et rechargement}
+
+Le bouton « Quitter » du site efface la session dans l'application et
+mémorise la déconnexion choisie par l'utilisateur, mais il ne retire pas
+l'autorisation donnée dans MetaMask : un nouveau clic sur « Connecter mon
+wallet » rétablit la session sans nouvelle fenêtre. Au rechargement de la
+page (F5), le compte reste connecté.
+
+\section{Lecture des données de la blockchain}
+
+Les lectures passent par un fournisseur en lecture seule
+(\texttt{getReadProvider}) relié au nœud RPC : elles ne demandent aucune
+signature. Dans le modèle des contrats, un bien n'a ni prix ni stock :
+ces informations viennent des annonces du \texttt{Marketplace}. Le service
+procède ainsi :
+
+\begin{enumerate}
+  \item \texttt{loadActiveListings} récupère les identifiants des annonces
+        actives (\texttt{getActiveListingIds}), lit chacune
+        (\texttt{getListing}) et les trie par prix croissant ;
+  \item \texttt{buildProperty} assemble un objet « bien » à partir de
+        \texttt{getProperty}, de \texttt{getCurrentTotalSupply}, des
+        annonces du bien et de ses métadonnées
+        (image, description, type) lues par \texttt{ipfs.js} ;
+  \item le prix affiché est celui de l'annonce la moins chère, la quantité
+        disponible est la somme des quantités des annonces, et un bien
+        est « publié » s'il a au moins une annonce ;
+  \item le portefeuille d'un investisseur est obtenu avec
+        \texttt{balanceOf} pour chaque bien ;
+  \item les revenus à réclamer et l'historique des distributions viennent de
+        \texttt{getPendingDividend}, \texttt{hasClaimed} et des événements
+        de réclamation.
+\end{enumerate}
+
+
+\section{Transactions : du clic à la blockchain}
+
+\subsection{Déroulement commun}
+
+Toutes les écritures suivent le même schéma : validation des saisies,
+contrôles préalables côté client (solde, annonce disponible), envoi de la
+transaction par le signataire MetaMask, puis attente de la confirmation
+(\texttt{sendAndWait} appelle \texttt{tx.wait()}) et lecture de
+l'événement émis par le contrat. L'interface suit les trois étapes
+« Signature dans votre wallet », « Confirmation sur le réseau » et
+« Transaction confirmée ». Le tableau~\ref{tab:web3-transactions} résume les
+transactions du scénario complet.
+
+\begin{table}[!htbp]
+\centering\small\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|p{0.04\textwidth}|p{0.14\textwidth}|p{0.25\textwidth}|p{0.20\textwidth}|p{0.21\textwidth}|}
+\hline
+\textbf{N$^\circ$} & \textbf{Compte} & \textbf{Action} & \textbf{Contrat} & \textbf{Fonction} \\ \hline
+1 & Admin & Création du bien & \texttt{Real\allowbreak Estate\allowbreak Token} & \texttt{create\allowbreak Property} \\ \hline
+2 & Admin & Autorisation du marché & \texttt{Real\allowbreak Estate\allowbreak Token} & \texttt{setApproval\allowbreak ForAll} \\ \hline
+3 & Admin & Publication de l'annonce & \texttt{Market\allowbreak place} & \texttt{create\allowbreak Listing} \\ \hline
+4 & Investisseur & Achat de 10 parts & \texttt{Market\allowbreak place} & \texttt{buy\allowbreak Shares} \\ \hline
+5 & Admin & MRI de test & \texttt{Mock\allowbreak ERC20} & \texttt{mint} \\ \hline
+6 & Admin & Autorisation du token & \texttt{Mock\allowbreak ERC20} & \texttt{approve} \\ \hline
+7 & Admin & Dépôt de 1\,000 MRI & \texttt{Rental\allowbreak Income\allowbreak Distributor} & \texttt{deposit\allowbreak Rental\allowbreak Income} \\ \hline
+8 & Investisseur & Réclamation (10 MRI) & \texttt{Rental\allowbreak Income\allowbreak Distributor} & \texttt{claim\allowbreak Dividend} \\ \hline
+9 & Admin & Réclamation (990 MRI) & \texttt{Rental\allowbreak Income\allowbreak Distributor} & \texttt{claim\allowbreak Dividend} \\ \hline
+\end{tabular}
+\caption{Transactions du scénario de validation.}
+\label{tab:web3-transactions}
+\end{table}
+
+\subsection{Création d'un bien}
+
+La page d'administration vérifie le rôle puis propose le formulaire de
+création. La fonction \texttt{createProperty} contrôle les saisies (nom et
+localisation d'au moins trois caractères, nombre de parts entier entre 1 et
+10\,000\,000), construit au besoin un JSON de métadonnées lorsque l'URI est
+vide, envoie la transaction, puis lit l'événement \texttt{PropertyCreated}
+pour obtenir l'identifiant du bien. Les parts sont créées chez le
+détenteur initial, par défaut le compte administrateur.
+
+\mqcapture{fig08_admin_creation.png}{0.9}{Formulaire de création (« Villa des Oliviers », 1\,000 parts) et confirmation dans MetaMask : le contrat appelé est \texttt{RealEstateToken}.}{fig:web3-creation}
+
+\newpage
+\subsection{Publication d'une annonce}
+
+La mise en vente se fait en deux transactions (fonction
+\texttt{approveAndList}). Le service vérifie d'abord que le vendeur détient
+assez de parts, puis demande \texttt{setApprovalForAll} si le
+\texttt{Marketplace} n'est pas déjà autorisé, et enfin appelle
+\texttt{createListing}. Les parts restent dans le portefeuille du vendeur
+tant qu'elles ne sont pas achetées. Dans l'essai, 500 parts ont été mises
+en vente à 0,15~ETH.
+
+
+\mqdouble{fig11_approbation_marche.png}{fig12_creation_annonce.png}%
+  {Transaction 1 : \texttt{setApprovalForAll}}{Transaction 2 : \texttt{createListing}}%
+  {Les deux confirmations MetaMask, avec deux contrats différents.}{fig:web3-publication-tx}
+
+\subsection{Achat de parts}
+
+La fonction \texttt{buyTokens} choisit l'annonce active la moins chère qui
+peut couvrir la quantité demandée, en excluant les annonces du compte
+connecté. Elle calcule le coût exact (quantité multipliée par le prix
+unitaire), vérifie que le solde en ETH le permet, puis appelle
+\texttt{buyShares} en joignant exactement ce montant : le contrat refuse
+tout paiement différent. Pour 10 parts à 0,15~ETH, la transaction envoie
+1,5~ETH.
+
+\mqcapture{fig14_achat_metamask.png}{0.95}{Demande MetaMask pour l'achat de 10 parts : montant de 1,5~ETH envoyé au \texttt{Marketplace}.}{fig:web3-achat}
+\newpage
+Après l'achat, les parts disponibles passent de 500 à 490 et le portefeuille
+de l'investisseur affiche 10 parts, soit 1,00~\% du bien.
+Le compte administrateur, vendeur, a
+reçu les 1,5~ETH directement.
+
+
+\subsection{Dépôt de loyers}
+
+Le dépôt de loyers se fait en MRI, le token de paiement du projet.
+L'administrateur crée d'abord des MRI de test (\texttt{mintTestTokens}),
+puis le dépôt s'effectue en deux transactions : \texttt{approve} sur le
+token en faveur du distributeur (\texttt{approvePaymentToken}), puis
+\texttt{depositRentalIncome}. Le formulaire bloque le second bouton tant
+que le montant n'est pas autorisé. Le contrat enregistre un instantané des
+soldes de parts au moment du dépôt, ce qui fige la liste des
+bénéficiaires.
+
+
+\mqcapture{fig18_distribution_creee.png}{0.9}{Dépôt de 1\,000 MRI : distribution \#1 créée.}{fig:web3-distribution}
+
+\subsection{Réclamation des dividendes}
+
+Chaque porteur de parts peut réclamer sa quote-part, une seule fois par
+distribution. La fonction \texttt{claimIncome} envoie une transaction
+\texttt{claimDividend} par distribution en attente : l'utilisateur
+confirme chacune dans MetaMask, et si l'une échoue, les transactions
+déjà confirmées sont conservées. Avec 10 parts sur 1\,000, l'investisseur
+reçoit 10~MRI.
+
+\mqcapture{fig19_dashboard_a_reclamer.png}{0.95}{Tableau de bord de l'investisseur : 10~MRI de loyers en attente de réclamation.}{fig:web3-reclamation}
+
+
+La distribution se répartit entre toutes les parts existantes, y compris
+les 990 parts que l'administrateur n'a pas vendues : il reçoit donc
+990~MRI, et l'investisseur 10~MRI. Le total des 1\,000~MRI est alors
+réclamé et la distribution passe à l'état « Soldée »
+(figure~\ref{fig:web3-soldee}).
+
+\mqcapture{fig23_historique_soldee.png}{0.95}{Historique des dépôts : 1\,000 MRI réclamés (100~\%), statut « Soldée ».}{fig:web3-soldee}
+
+\section{Gestion des erreurs}
+\label{sec:web3-erreurs}
+
+Toutes les erreurs techniques (refus dans MetaMask, rejet par un contrat,
+réseau indisponible) sont converties par \texttt{toWeb3Error} en une
+erreur typée, \texttt{Web3Error}, qui porte un code et un message en
+français destiné à l'utilisateur. Les noms d'erreurs personnalisées des
+contrats sont décodés pour distinguer, par exemple, un paiement incorrect
+d'une annonce inactive.
+\newpage
+\begin{table}[!htbp]
+\centering\small\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|p{0.30\textwidth}|p{0.58\textwidth}|}
+\hline
+\textbf{Code} & \textbf{Situation} \\ \hline
+\texttt{USER\_REJECTED} & Transaction annulée dans MetaMask : aucun montant n'est débité. \\ \hline
+\texttt{WRONG\_NETWORK} & Portefeuille connecté à un autre réseau que celui attendu. \\ \hline
+\texttt{WALLET\_NOT\_CONNECTED} & Action demandée sans portefeuille connecté. \\ \hline
+\texttt{INSUFFICIENT\_FUNDS} & Solde en ETH insuffisant pour l'achat. \\ \hline
+\texttt{TOKENS\_UNAVAILABLE} & Aucune annonce ne couvre la quantité demandée. \\ \hline
+\texttt{INCORRECT\_PAYMENT} & Montant envoyé différent de quantité $\times$ prix. \\ \hline
+\texttt{ALREADY\_CLAIMED} & Revenus déjà réclamés. \\ \hline
+\texttt{NOTHING\_TO\_CLAIM} & Aucun revenu en attente. \\ \hline
+\texttt{CONTRACT\_PAUSED} & Distributeur en pause. \\ \hline
+\texttt{RPC\_ERROR} & Nœud injoignable. \\ \hline
+\end{tabular}
+\caption{Principaux codes d'erreur gérés par l'interface.}
+\label{tab:web3-erreurs}
+\end{table}
+
+\mqcapture{fig28_transaction_annulee.png}{0.6}{Refus d'une transaction dans MetaMask : message clair, aucun montant débité.}{fig:web3-annulee}
+
+Les pages réservées sont protégées côté interface (figure~\ref{fig:web3-acces}). Un compte qui n'est pas
+administrateur voit un écran « Accès réservé aux administrateurs » sur la
+page d'administration, et les pages personnelles demandent de connecter le
+portefeuille avant d'afficher les données.
+\newpage
+\mqcapture{fig29_acces_reserve.png}{0.95}{Un compte investisseur sur la page d'administration : accès refusé.}{fig:web3-acces}
+
+Ces contrôles améliorent l'expérience mais ne remplacent pas la sécurité
+des contrats : une transaction d'un compte non autorisé serait de toute
+façon refusée par le contrat.
+
+\section{Tests et validation}
+
+Les tests ont été réalisés manuellement sur le réseau local, avec les
+deux comptes de test, en suivant le cycle de vie complet d'un bien puis les
+cas d'erreur.
+
+\begin{table}[!htbp]
+\centering\small\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|p{0.04\textwidth}|p{0.5\textwidth}|p{0.3\textwidth}|}
+\hline
+\textbf{N$^\circ$} & \textbf{Test} & \textbf{Résultat} \\ \hline
+1 & Connexion MetaMask, réseau et rôle administrateur & Validé \\ \hline
+2 & Création d'un bien (1\,000 parts) & Validé \\ \hline
+3 & Publication d'une annonce (2 transactions) & Validé \\ \hline
+4 & Achat de 10 parts, paiement exact de 1,5~ETH & Validé \\ \hline
+5 & Création de MRI de test & Validé \\ \hline
+6 & Dépôt de 1\,000 MRI (2 transactions) & Validé \\ \hline
+7 & Réclamation de l'investisseur (10 MRI) & Validé \\ \hline
+8 & Réclamation de l'administrateur (990 MRI), distribution soldée & Validé \\ \hline
+9 & Transaction annulée dans MetaMask & Validé \\ \hline
+10 & Mauvais réseau et changement de réseau depuis le site & Validé \\ \hline
+11 & Accès à l'administration avec un compte non administrateur & Refusé comme attendu \\ \hline
+12 & Pages privées sans portefeuille connecté & Invitation à se connecter \\ \hline
+13 & Rechargement de la page & Session conservée \\ \hline
+\end{tabular}
+\caption{Résumé des tests de validation.}
+\label{tab:web3-tests}
+\end{table}
+
+\section{Problèmes rencontrés et corrections}
+
+\subsection{Calcul des parts vendues}
+
+Après l'achat de 10 parts, la page d'administration affichait
+510 parts vendues sur 1\,000 au lieu de 10. Le calcul initial considérait
+comme « vendue » toute part qui n'est pas en annonce
+(\texttt{total - disponibles}). Or les contrats ne mettent pas les parts
+sous séquestre : les parts non vendues restent chez l'émetteur, qu'elles
+soient en annonce ou non. Le même défaut faussait l'indicateur de
+progression des cartes de la marketplace (50~\% affichés avant tout achat).
+
+La correction, dans la fonction \texttt{buildProperty}, calcule les parts
+vendues comme les parts qui ne sont plus chez l'émetteur, c'est-à-dire le
+propriétaire du contrat :
+
+\begin{verbatim}
+const issuer = await token.owner();
+const issuerBalance =
+  BigInt(await token.balanceOf(issuer, propertyId));
+const sold = total > issuerBalance
+  ? total - issuerBalance : 0n;
+\end{verbatim}
+
+Les parts disponibles, elles, restent la somme des annonces actives, ce
+qui garde le panneau d'achat correct.
+
+\mqdouble{fig25_parts_avant.png}{fig26_parts_apres.png}%
+  {Avant : 510 / 1\,000}{Après : 10 / 1\,000}%
+  {Parts vendues affichées dans la page d'administration, avant et après la correction.}{fig:web3-parts}
+
+\subsection{Arrondi des montants dans les graphiques}
+
+Le centre de l'anneau de répartition du tableau de bord et l'étiquette du
+graphique « Performance par bien » du portefeuille arrondissaient les
+montants à l'entier : 1,5~ETH s'affichait « 2 ». La cause est un
+formatage sans décimale (\texttt{maximumFractionDigits: 0}). Il est
+passé à quatre décimales pour les valeurs en ETH, en conservant zéro
+décimale pour les revenus en MRI, qui sont des entiers.
+
+
+\subsection{Autres points d'attention}
+
+\begin{itemize}
+  \item \textbf{Réseau de MetaMask} : le filtre d'affichage des jetons et le
+        réseau du site connecté sont indépendants ; seul le second est
+        pris en compte par l'application.
+  \item \textbf{RPC supplémentaire} : l'identifiant 31337 fait apparaître
+        un serveur RPC public en plus du nœud local ; il faut conserver
+        \texttt{127.0.0.1:8545}.
+  \item \textbf{Redémarrage du nœud} : les adresses des contrats changent
+        si l'on redéploie sans redémarrer le nœud, et MetaMask conserve des
+        compteurs de transactions obsolètes ; il faut effacer les données
+        d'activité des comptes.
+  \item \textbf{Modification de \texttt{.env}} : Vite ne relit pas ce
+        fichier à chaud, un redémarrage du serveur est nécessaire.
+\end{itemize}
+
+\section{Limites et perspectives}
+
+\begin{itemize}
+  \item Le calcul des parts vendues suppose que l'émetteur est le
+        propriétaire du contrat. Pour un bien créé avec un autre détenteur
+        initial, il faudrait lire le champ correspondant de l'événement
+        \texttt{PropertyCreated}.
+  \item La fonction \texttt{mint} de \texttt{MockERC20} n'a pas de contrôle
+        d'accès : elle sert uniquement aux tests et devra être remplacée
+        par un vrai token de paiement.
+  \item Le tableau de bord est conçu pour un investisseur : pour
+        l'administrateur, qui détient les parts non vendues, le « capital
+        investi » correspond à la valeur de ces parts au prix de
+        l'annonce.
+  \item La distribution des loyers inclut les parts non vendues de
+        l'émetteur, qui perçoit donc sa quote-part.
+  \item Les tests du frontend sont manuels. Des tests automatisés
+        (composants et scénarios de bout en bout) renforceraient la
+        non-régression.
+  \item Le déploiement sur un réseau de test public (Sepolia) demande de
+        changer les variables d'environnement (chaîne, RPC, adresses,
+        bloc de départ) sans modifier le code.
+\end{itemize}
+
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+
+Ce chapitre a présenté l'intégration Web3, qui relie l'interface React aux
+quatre smart contracts grâce à une couche de services unique, à Ethers.js
+v6 et à MetaMask. Le cycle complet fonctionne depuis l'interface :
+création d'un bien, publication, achat de parts, dépôt de loyers et
+réclamation, avec une répartition exacte des revenus (10~MRI pour 1~\% des
+parts, 990~MRI pour 99~\%).
+
+Les cas d'erreur (transaction annulée, mauvais réseau, accès refusé,
+portefeuille absent) sont gérés avec des messages clairs, et les deux
+défauts d'affichage identifiés pendant les tests ont été corrigés. Les
+principales perspectives sont l'ajout de tests automatisés et le
+déploiement sur le réseau de test Sepolia.
+
+\fussy
+
+\chapter*{Conclusion générale et perspectives}
+\addcontentsline{toc}{chapter}{Conclusion générale et perspectives}
+\markboth{Conclusion générale}{Conclusion générale}
+Ce projet a abouti à la conception d'une plateforme d'investissement immobilier fractionné reposant sur Ethereum et le standard ERC-1155. Elle répond à la problématique posée en introduction : permettre à un investisseur d'acquérir une fraction d'un bien, d'échanger ses parts et de recevoir automatiquement sa part des loyers.
+
+Sur le plan technique, les contrats intelligents permettent de créer des biens et d'émettre des parts, de les échanger directement entre portefeuilles grâce au Marketplace, et de conserver l'historique des soldes grâce aux checkpoints. Cet historique est essentiel pour la distribution : le contrat de distribution calcule les dividendes d'après les parts détenues à un bloc de référence, ce qui garantit une répartition équitable même si les parts sont échangées ensuite. Des mécanismes de sécurité protègent les opérations sensibles, et les tests automatisés ont vérifié les principaux scénarios, y compris des cas d'erreur et une attaque par réentrance. L'interface React et l'intégration Web3 rendent ces fonctionnalités accessibles à l'utilisateur depuis son portefeuille.
+
+Le projet reste toutefois un prototype académique. Le paiement des loyers utilise un jeton ERC-20 simulé, les contrats n'ont été déployés que sur un réseau local, et les arrondis peuvent laisser de petites sommes non distribuées. Plusieurs améliorations sont envisageables : déploiement sur un réseau de test Ethereum, choix d'un moyen de paiement réel, politique de gestion des fonds non réclamés, gestion des rôles par portefeuille multisignature, vérifications d'identité et de conformité, optimisation de la consommation de gaz et audit de sécurité indépendant.
+
+Ce travail a permis de mettre en pratique les concepts de tokenisation, de contrats intelligents et de développement d'applications décentralisées, et de montrer comment la blockchain peut automatiser la gestion des revenus immobiliers.
+\renewcommand{\bibname}{Références}
+\addcontentsline{toc}{chapter}{Références}
+\begin{thebibliography}{9}
+\bibitem{eip1155} Ethereum Improvement Proposals, \emph{EIP-1155: Multi Token Standard}. \url{https://eips.ethereum.org/EIPS/eip-1155}
+\bibitem{oz} OpenZeppelin, \emph{Contracts 5.x Documentation}. \url{https://docs.openzeppelin.com/contracts/5.x/}
+\bibitem{sol} Solidity Team, \emph{Solidity Documentation}. \url{https://docs.soliditylang.org}
+\bibitem{hh} Nomic Foundation, \emph{Hardhat Documentation}. \url{https://hardhat.org/docs}
+\end{thebibliography}
+\chapter*{Annexes}
+\addcontentsline{toc}{chapter}{Annexes}
+\markboth{Annexes}{Annexes}
+\espacereserve{l'équipe (annexes à compléter : captures d'écran, extraits de code, documents complémentaires)}
+
+\end{document}
